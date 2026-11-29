@@ -10,7 +10,7 @@
 const QUESTIONS = [
   {
     icon: "backpack",
-    title: "自宅に備蓄リュックがあり、中身を把握していますか？",
+    title: "家に防災リュックはありますか？",
     options: [
       { label: "はい", value: "yes", icon: "task_alt" },
       { label: "いいえ", value: "no", icon: "inventory_2" },
@@ -31,7 +31,7 @@ const QUESTIONS = [
   },
   {
     icon: "apartment",
-    title: "住まいはマンション・集合住宅ですか？",
+    title: "住まいはマンション・アパートですか？",
     options: [
       { label: "マンション・アパート", value: "apartment", icon: "apartment" },
       { label: "一戸建て", value: "house", icon: "home" },
@@ -39,7 +39,7 @@ const QUESTIONS = [
   },
   {
     icon: "health_and_safety",
-    title: "乳幼児・高齢者・持病のある家族はいますか？",
+    title: "薬や特別なケアが必要な家族はいますか？",
     options: [
       { label: "はい", value: "yes", icon: "medical_services" },
       { label: "いいえ", value: "no", icon: "favorite" },
@@ -47,49 +47,43 @@ const QUESTIONS = [
   },
 ];
 
-// 条件は上から確認され、最初に一致したタイプが診断結果になります。
-// default は、上の条件に当てはまらなかった場合の結果です。
+// 条件は上から確認し、最初に当てはまった内容を表示します。
+// 条件に当てはまらない場合は、最後の項目を表示します。
 const DIAGNOSIS_TYPES = [
   {
     when: (a) => a[4] === "yes",
-    type: "A",
-    name: "ケア重視タイプ",
-    message: "大切な人の体調を守るため、薬やケア用品をいつもの生活に合わせて準備しましょう。",
-    advice: "処方薬・お薬手帳・眼鏡など、本人に欠かせないものを家族で共有しましょう。",
+    name: "薬・ケア用品を確認",
+    message: "薬やケア用品は、災害時にすぐ持ち出せる場所にまとめておきましょう。",
+    advice: "処方薬が途切れた場合の対応は、主治医や薬剤師に確認しておくと安心です。",
   },
   {
     when: (a) => a[2] === "yes" && a[3] === "apartment",
-    type: "B",
-    name: "ペットと在宅避難タイプ",
-    message: "ペットと一緒に過ごせるよう、在宅避難と人・ペット両方の備えを整えましょう。",
-    advice: "断水・停電やトイレの使用制限に備え、水と簡易トイレを多めに準備しましょう。",
+    name: "ペットと避難する準備",
+    message: "ペット用品に加えて、集合住宅では断水時のトイレも確認しておきましょう。",
+    advice: "避難所のペット受け入れ条件と、移動に使うケージやリードを確認してください。",
   },
   {
     when: (a) => a[3] === "apartment",
-    type: "C",
-    name: "集合住宅・在宅避難タイプ",
-    message: "災害後も自宅で過ごせるよう、水・食料に加えて簡易トイレをしっかり準備しましょう。",
-    advice: "エレベーター停止や断水に備え、各階への移動を減らせる備えを考えましょう。",
+    name: "集合住宅のトイレ対策",
+    message: "断水や排水管の点検中は、トイレが使えないことがあります。",
+    advice: "水が流せないときに備えて、携帯トイレと処理袋を用意しておきましょう。",
   },
   {
     when: (a) => a[2] === "yes",
-    type: "D",
-    name: "ペットと一緒タイプ",
-    message: "避難先や移動方法を家族で話し合い、ペット用品も人の備蓄と一緒に点検しましょう。",
-    advice: "フード・水・トイレ用品に加え、写真やワクチン情報もまとめておくと安心です。",
+    name: "ペット用品を確認",
+    message: "ペット用の食料や水、トイレ用品も人の備蓄と分けて確認しましょう。",
+    advice: "フードや薬に加えて、写真・ワクチン記録・連絡先もまとめておきましょう。",
   },
   {
     when: (a) => a[0] === "yes",
-    type: "E",
-    name: "備えを見直すタイプ",
-    message: "備蓄リュックの中身を把握できていますね。家族に合わせて中身と期限を見直しましょう。",
-    advice: "季節や成長に合わせて必要品を更新し、家族みんなが置き場所を知っているか確認しましょう。",
+    name: "備蓄品の期限を確認",
+    message: "備蓄リュックの中身と、食品・電池の期限を確認してみましょう。",
+    advice: "使った分を補充し、家族にも置き場所を伝えておきましょう。",
   },
   {
-    type: "E",
-    name: "これから備えるタイプ",
-    message: "まずは水・食料・トイレから。できるものを一つずつそろえていきましょう。",
-    advice: "家族で備蓄場所を決め、普段使いしながら補充するローリングストックがおすすめです。",
+    name: "まずは水・食料・トイレ",
+    message: "一度にそろえなくても大丈夫です。家にあるものを確認するところから始めましょう。",
+    advice: "普段食べている食品を少し多めに買い、使った分を補充すると続けやすくなります。",
   },
 ];
 
@@ -97,32 +91,32 @@ const DIAGNOSIS_TYPES = [
 // condition を省略したアイテムはすべての家庭に表示されます。
 // special は優先アイテムとして目立つラベルを付けます。
 const SUPPLY_ITEMS = [
-  { name: "飲料水", icon: "water_drop", category: "basics", amount: (size) => `${size * 3 * DAYS_OF_SUPPLIES}L（1人1日3L×${DAYS_OF_SUPPLIES}日分）`, special: true },
-  { name: "主食（ご飯・パンなど）", icon: "rice_bowl", category: "basics", amount: (size) => `${size * 3 * DAYS_OF_SUPPLIES}食（1人1日3食×${DAYS_OF_SUPPLIES}日分）`, special: true },
-  { name: "おかず（缶詰・レトルトなど）", icon: "lunch_dining", category: "basics", amount: (size) => `${size * 3 * DAYS_OF_SUPPLIES}食分`, special: true },
-  { name: "携帯トイレ（凝固剤・処理袋）", icon: "wc", category: "basics", amount: (size) => `${size * 5 * DAYS_OF_SUPPLIES}回分（1人1日5回×${DAYS_OF_SUPPLIES}日分）`, special: true },
+  { name: "飲料水", icon: "water_drop", category: "basics", amount: (size) => `${size * 3 * DAYS_OF_SUPPLIES}L（1人1日3L×${DAYS_OF_SUPPLIES}日分）`, stock: (size) => ({ target: size * 3 * DAYS_OF_SUPPLIES, unit: "L", step: "0.1" }), special: true },
+  { name: "主食（ご飯・パンなど）", icon: "rice_bowl", category: "basics", amount: (size) => `${size * 3 * DAYS_OF_SUPPLIES}食（1人1日3食×${DAYS_OF_SUPPLIES}日分）`, stock: (size) => ({ target: size * 3 * DAYS_OF_SUPPLIES, unit: "食" }), special: true },
+  { name: "おかず（缶詰・レトルトなど）", icon: "lunch_dining", category: "basics", amount: (size) => `${size * 3 * DAYS_OF_SUPPLIES}食分`, stock: (size) => ({ target: size * 3 * DAYS_OF_SUPPLIES, unit: "食" }), special: true },
+  { name: "携帯トイレ（凝固剤・処理袋）", icon: "wc", category: "basics", amount: (size) => `${size * 5 * DAYS_OF_SUPPLIES}回分（1人1日5回×${DAYS_OF_SUPPLIES}日分）`, stock: (size) => ({ target: size * 5 * DAYS_OF_SUPPLIES, unit: "回分" }), special: true },
   { name: "常備薬・お薬手帳", icon: "medication", category: "family", amount: "必要な方の処方薬を最低7日分", condition: (a) => a[4] === "yes", special: true },
   { name: "ケア用品・使い慣れた日用品", icon: "health_and_safety", category: "family", amount: "必要な方ごとに7日分", condition: (a) => a[4] === "yes" },
   { name: "ペットフード", icon: "pets", category: "family", amount: "ペットごとに5〜7日分", condition: (a) => a[2] === "yes", special: true },
   { name: "ペット用飲み水", icon: "water_drop", category: "family", amount: "ペットごとに5〜7日分", condition: (a) => a[2] === "yes", special: true },
   { name: "ペットシーツ・トイレ用品", icon: "crib", category: "family", amount: "ペットごとに5〜7日分", condition: (a) => a[2] === "yes" },
-  { name: "懐中電灯", icon: "flashlight_on", category: "power", amount: "2個（すぐ使える場所に分散）" },
-  { name: "予備電池", icon: "battery_charging_full", category: "power", amount: "4本（懐中電灯の規格に合わせる）" },
-  { name: "モバイルバッテリー", icon: "battery_charging_full", category: "power", amount: (size) => `${size}台（1人1台）` },
-  { name: "充電ケーブル", icon: "cable", category: "power", amount: (size) => `${size}本（1人1本）` },
-  { name: "ウェットティッシュ", icon: "sanitizer", category: "daily", amount: (size) => `${size}パック（1人1パック・30枚入りを目安）` },
-  { name: "マスク", icon: "masks", category: "daily", amount: (size) => `${size * DAYS_OF_SUPPLIES}枚（1人1日1枚×${DAYS_OF_SUPPLIES}日分）` },
-  { name: "歯ブラシ", icon: "health_and_safety", category: "daily", amount: (size) => `${size}本（1人1本）` },
-  { name: "現金", icon: "payments", category: "daily", amount: (size) => `${size * 3000}円程度（1人3,000円を目安）` },
-  { name: "身分証のコピー", icon: "badge", category: "daily", amount: (size) => `${size}人分` },
+  { name: "懐中電灯", icon: "flashlight_on", category: "power", amount: "2個（すぐ使える場所に分散）", stock: () => ({ target: 2, unit: "個" }) },
+  { name: "予備電池", icon: "battery_charging_full", category: "power", amount: "4本（懐中電灯の規格に合わせる）", stock: () => ({ target: 4, unit: "本" }) },
+  { name: "モバイルバッテリー", icon: "battery_charging_full", category: "power", amount: (size) => `${size}台（1人1台）`, stock: (size) => ({ target: size, unit: "台" }) },
+  { name: "充電ケーブル", icon: "cable", category: "power", amount: (size) => `${size}本（1人1本）`, stock: (size) => ({ target: size, unit: "本" }) },
+  { name: "ウェットティッシュ", icon: "sanitizer", category: "daily", amount: (size) => `${size}パック（1人1パック・30枚入りを目安）`, stock: (size) => ({ target: size, unit: "パック" }) },
+  { name: "マスク", icon: "masks", category: "daily", amount: (size) => `${size * DAYS_OF_SUPPLIES}枚（1人1日1枚×${DAYS_OF_SUPPLIES}日分）`, stock: (size) => ({ target: size * DAYS_OF_SUPPLIES, unit: "枚" }) },
+  { name: "歯ブラシ", icon: "health_and_safety", category: "daily", amount: (size) => `${size}本（1人1本）`, stock: (size) => ({ target: size, unit: "本" }) },
+  { name: "現金", icon: "payments", category: "daily", amount: (size) => `${size * 3000}円程度（1人3,000円を目安）`, stock: (size) => ({ target: size * 3000, unit: "円" }) },
+  { name: "身分証のコピー", icon: "badge", category: "daily", amount: (size) => `${size}人分`, stock: (size) => ({ target: size, unit: "人分" }) },
 ];
 
 const DAYS_OF_SUPPLIES = 3;
 const CHECKLIST_CATEGORIES = [
-  { id: "basics", title: "まず命を守る", subtitle: "水・食料・トイレ", icon: "emergency" },
-  { id: "family", title: "わが家仕様", subtitle: "家族・ペットに必要なもの", icon: "family_restroom" },
-  { id: "power", title: "停電・連絡に備える", subtitle: "明かり・電源", icon: "offline_bolt" },
-  { id: "daily", title: "避難生活を支える", subtitle: "衛生・お金・身分証", icon: "health_and_safety" },
+  { id: "basics", title: "水・食料・トイレ", subtitle: "まず必要なもの", icon: "emergency" },
+  { id: "family", title: "家族・ペット用品", subtitle: "必要な家庭のみ", icon: "family_restroom" },
+  { id: "power", title: "停電・連絡", subtitle: "明かりと充電", icon: "offline_bolt" },
+  { id: "daily", title: "衛生用品・貴重品", subtitle: "避難生活で使うもの", icon: "health_and_safety" },
 ];
 
 const welcomeScreen = document.querySelector("#welcome-screen");
@@ -130,8 +124,140 @@ const questionScreen = document.querySelector("#question-screen");
 const resultScreen = document.querySelector("#result-screen");
 const questionContent = document.querySelector("#question-content");
 const resultContent = document.querySelector("#result-content");
+const STORAGE_KEY = "niizo-bousai-check-v1";
 const answers = [];
 let currentQuestion = 0;
+let savedProgress = loadSavedProgress();
+
+if (savedProgress) {
+  answers.push(...savedProgress.answers);
+  currentQuestion = Math.min(savedProgress.currentQuestion, QUESTIONS.length - 1);
+}
+updateResumeCard();
+
+function loadSavedProgress() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return null;
+    const progress = JSON.parse(stored);
+    if (!isValidProgress(progress)) {
+      localStorage.removeItem(STORAGE_KEY);
+      document.querySelector("#storage-status").textContent = "保存データを読み取れませんでした。新しく始めてください。";
+      return null;
+    }
+    if (typeof progress.completed !== "boolean") {
+      progress.completed = progress.answers.length === QUESTIONS.length;
+    }
+    return progress;
+  } catch {
+    document.querySelector("#storage-status").textContent = "保存した内容を読み込めませんでした。新しく始めてください。";
+    return null;
+  }
+}
+
+function isValidProgress(progress) {
+  if (!progress || progress.version !== 1 || !Array.isArray(progress.answers)
+      || progress.answers.length > QUESTIONS.length || !Number.isInteger(progress.currentQuestion)
+      || progress.currentQuestion < 0 || progress.currentQuestion >= QUESTIONS.length
+      || !progress.checked || typeof progress.checked !== "object"
+      || (progress.quantities && typeof progress.quantities !== "object")) return false;
+  const validAnswers = [
+    ["yes", "no"],
+    null,
+    ["yes", "no"],
+    ["apartment", "house"],
+    ["yes", "no"],
+  ];
+  return progress.answers.every((answer, index) => {
+    if (index === 1) return Number.isSafeInteger(answer) && answer > 0;
+    return validAnswers[index].includes(answer);
+  }) && progress.currentQuestion <= progress.answers.length;
+}
+
+function saveProgress(includeChecklist = false) {
+  const checked = includeChecklist ? {} : { ...(savedProgress?.checked || {}) };
+  const quantities = includeChecklist ? {} : { ...(savedProgress?.quantities || {}) };
+  if (includeChecklist) {
+    resultContent.querySelectorAll(".supply-item").forEach((item) => {
+      const name = item.querySelector(".supply-name").textContent;
+      const quantityInput = item.querySelector(".inventory-input");
+      if (quantityInput) {
+        const quantity = quantityInput.valueAsNumber;
+        if (Number.isFinite(quantity)) quantities[name] = quantity;
+        else delete quantities[name];
+      }
+      checked[name] = isSupplyReady(item);
+    });
+  }
+  savedProgress = {
+    version: 1,
+    answers: [...answers],
+    currentQuestion,
+    completed: currentQuestion === QUESTIONS.length - 1 && answers.length === QUESTIONS.length,
+    checked,
+    quantities,
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+    document.querySelector("#storage-status").textContent = "";
+    updateResumeCard();
+  } catch {
+    document.querySelector("#storage-status").textContent = "進捗を保存できませんでした。ブラウザーの保存設定をご確認ください。";
+  }
+}
+
+function updateResumeCard() {
+  const resumeCard = document.querySelector("#resume-card");
+  const resumeButton = document.querySelector("#menu-resume-button");
+  const hasProgress = Boolean(savedProgress && savedProgress.answers.length);
+  resumeCard.hidden = !hasProgress;
+  resumeButton.hidden = !hasProgress;
+  if (!hasProgress) return;
+
+  const isComplete = savedProgress.completed;
+  const checkedCount = Object.values(savedProgress.checked).filter(Boolean).length;
+  const detail = isComplete
+    ? `${checkedCount}項目チェック済み`
+    : `質問${Math.min(savedProgress.answers.length, savedProgress.currentQuestion)} / ${QUESTIONS.length}まで回答済み`;
+  document.querySelector("#resume-detail").textContent = savedProgress.updatedAt
+    ? `${detail} ・ ${new Date(savedProgress.updatedAt).toLocaleDateString("ja-JP")}に保存`
+    : detail;
+}
+
+function clearSavedProgress() {
+  savedProgress = null;
+  updateResumeCard();
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    document.querySelector("#storage-status").textContent = "";
+  } catch {
+    document.querySelector("#storage-status").textContent = "保存内容を削除できませんでした。";
+  }
+}
+
+function resumeProgress() {
+  if (!savedProgress) return;
+  answers.splice(0, answers.length, ...savedProgress.answers);
+  currentQuestion = Math.min(savedProgress.currentQuestion, QUESTIONS.length - 1);
+  document.querySelector(".site-menu").open = false;
+  if (savedProgress.completed) {
+    renderResult();
+    showScreen(resultScreen);
+    return;
+  }
+  renderQuestion();
+  showScreen(questionScreen);
+}
+
+function startNewCheck() {
+  clearSavedProgress();
+  answers.length = 0;
+  currentQuestion = 0;
+  renderQuestion();
+  document.querySelector(".site-menu").open = false;
+  showScreen(questionScreen);
+}
 
 function showScreen(activeScreen) {
   [welcomeScreen, questionScreen, resultScreen].forEach((screen) => {
@@ -151,7 +277,7 @@ function renderQuestion() {
 
   questionContent.innerHTML = `
     <div class="question-icon"><span class="material-symbols-outlined" aria-hidden="true">${question.icon}</span></div>
-    <p class="question-kicker">QUESTION ${currentQuestion + 1}</p>
+    <p class="question-kicker">質問 ${currentQuestion + 1} / ${QUESTIONS.length}</p>
     <h2 id="question-title">${question.title}</h2>
     ${question.input ? `
       <form id="household-form" class="household-form">
@@ -164,7 +290,7 @@ function renderQuestion() {
             <span class="material-symbols-outlined answer-arrow" aria-hidden="true">arrow_forward</span>
           </button>
         </div>
-        <p id="household-hint" class="household-hint">一緒に備えるご家族の人数を入力してください。</p>
+        <p id="household-hint" class="household-hint">備蓄を一緒に使う人数を入力してください。</p>
       </form>
     ` : `
       <div class="answer-options" role="group" aria-labelledby="question-title">
@@ -205,11 +331,13 @@ function selectAnswer(value) {
   if (currentQuestion < QUESTIONS.length - 1) {
     currentQuestion += 1;
     renderQuestion();
+    saveProgress();
     questionContent.classList.remove("question-transition");
     requestAnimationFrame(() => questionContent.classList.add("question-transition"));
     return;
   }
   renderResult();
+  saveProgress(true);
   showScreen(resultScreen);
 }
 
@@ -227,25 +355,23 @@ function renderResult() {
     ...category,
     items: displayedItems.filter((item) => item.category === category.id),
   })).filter((category) => category.items.length > 0);
+  const getStock = (item) => typeof item.stock === "function" ? item.stock(householdSize) : null;
 
   resultContent.innerHTML = `
     <div class="result-hero">
       <div>
-        <div class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>YOUR FAMILY'S PLAN</div>
+        <div class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">checklist</span>備蓄チェックの結果</div>
         <h1 id="result-title">${diagnosis.name}</h1>
         <p>${diagnosis.message}</p>
-      </div>
-      <div class="type-badge" aria-label="${diagnosis.type}タイプ">
-        <strong>${diagnosis.type}</strong><span>TYPE</span>
       </div>
     </div>
     <div class="result-grid">
       <section class="result-card needs-card" aria-labelledby="needs-title">
         <div class="card-heading">
           <span class="card-heading-icon material-symbols-outlined" aria-hidden="true">priority_high</span>
-          <h2 id="needs-title">まずは3日分の目安</h2>
+          <h2 id="needs-title">水・食料の目安（3日分）</h2>
         </div>
-        <p class="needs-intro">ご家族${householdSize}人分の最低限の目安です。</p>
+        <p class="needs-intro">${householdSize}人分の目安です。</p>
         <div class="need-quantity">
           <span class="need-label">飲料水</span>
           <strong class="need-value">${waterLitres} L</strong>
@@ -260,25 +386,24 @@ function renderResult() {
       <section class="result-card" aria-labelledby="advice-title">
         <div class="card-heading">
           <span class="card-heading-icon material-symbols-outlined" aria-hidden="true">lightbulb</span>
-          <h2 id="advice-title">わが家へのアドバイス</h2>
+          <h2 id="advice-title">確認しておきたいこと</h2>
         </div>
         <div class="advice-list">
           <div class="advice-item"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>${diagnosis.advice}</span></div>
-          ${answers[2] === "yes" ? '<div class="advice-item"><span class="material-symbols-outlined" aria-hidden="true">pets</span><span>避難先のペット受け入れ条件や移動方法も、事前に確認しましょう。</span></div>' : ""}
-          ${answers[3] === "apartment" ? '<div class="advice-item"><span class="material-symbols-outlined" aria-hidden="true">apartment</span><span>断水や排水管の被害に備えて、簡易トイレを優先して準備しましょう。</span></div>' : ""}
-          ${answers[4] === "yes" ? '<div class="advice-item"><span class="material-symbols-outlined" aria-hidden="true">medical_services</span><span>常備薬・ケア用品は切らさないよう、少し多めに備えましょう。</span></div>' : ""}
+          ${answers[2] === "yes" ? '<div class="advice-item"><span class="material-symbols-outlined" aria-hidden="true">pets</span><span>避難所ごとにペットの受け入れ条件が異なります。事前に確認してください。</span></div>' : ""}
+          ${answers[3] === "apartment" ? '<div class="advice-item"><span class="material-symbols-outlined" aria-hidden="true">apartment</span><span>断水や排水管の点検中はトイレを使えないことがあります。携帯トイレを用意してください。</span></div>' : ""}
+          ${answers[4] === "yes" ? '<div class="advice-item"><span class="material-symbols-outlined" aria-hidden="true">medical_services</span><span>薬やケア用品が必要な方は、持ち出す分と保管場所を確認してください。</span></div>' : ""}
         </div>
       </section>
       <section class="result-card checklist-card" aria-labelledby="checklist-title">
         <div class="card-heading">
           <span class="card-heading-icon material-symbols-outlined" aria-hidden="true">checklist</span>
-          <h2 id="checklist-title">わが家の必要備蓄チェックリスト</h2>
+          <h2 id="checklist-title">備蓄品</h2>
         </div>
-        <p class="checklist-intro">準備できているものにチェック。数量は目安です。持病・季節・地域に合わせて調整してください。</p>
+        <p class="checklist-intro">数量入力欄があるものは家にある量を入力してください。不足分が表示されます。その他はチェックで確認できます。</p>
         <div class="checklist-progress">
-          <div class="checklist-progress-label"><span>わが家の備えランク</span><strong id="checklist-rank">START</strong><span id="checklist-progress-text">0 / ${displayedItems.length} 項目</span></div>
+          <div class="checklist-progress-label"><span>準備できたもの</span><span id="checklist-progress-text">0 / ${displayedItems.length} 項目</span></div>
           <div id="checklist-progress-bar" class="checklist-progress-track" role="progressbar" aria-label="備蓄品の準備状況" aria-valuemin="0" aria-valuemax="${displayedItems.length}" aria-valuenow="0"><span></span></div>
-          <p id="checklist-cheer" class="checklist-cheer" aria-live="polite">まずは優先アイテムを1つチェック！</p>
         </div>
         <p id="next-mission" class="next-mission" aria-live="polite"></p>
         <div class="checklist-groups">
@@ -291,13 +416,30 @@ function renderResult() {
               </div>
               <div class="checklist">
                 ${category.items.map((item) => `
-                  <label class="supply-item" data-category="${item.category}">
-                    <input type="checkbox" aria-label="${item.name}を準備できている">
-                    <span class="check-visual"><span class="material-symbols-outlined" aria-hidden="true">check</span></span>
-                    <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
-                    <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize) : item.amount}</span><span class="supply-state">未準備</span></span>
-                    ${item.special ? '<span class="priority-tag">優先</span>' : ""}
-                  </label>
+                  ${(() => {
+                    const stock = getStock(item);
+                    return stock ? `
+                      <div class="supply-item supply-item-quantified" data-category="${item.category}" data-target="${stock.target}" data-unit="${stock.unit}">
+                        <span class="check-visual" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
+                        <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
+                        <span class="supply-copy">
+                          <span class="supply-name">${item.name}</span>
+                          <span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize) : item.amount}</span>
+                          <span class="inventory-row"><label for="stock-${item.category}-${item.name}">家にある量</label><input id="stock-${item.category}-${item.name}" class="inventory-input" type="number" min="0" step="${stock.step || 1}" inputmode="decimal" placeholder="未入力" aria-label="${item.name}の家にある量（${stock.unit}）"><span>${stock.unit}</span></span>
+                          <span class="supply-state" aria-live="polite">現在量を入力</span>
+                        </span>
+                        ${item.special ? '<span class="priority-tag">優先</span>' : ""}
+                      </div>
+                    ` : `
+                      <label class="supply-item" data-category="${item.category}">
+                        <input type="checkbox" aria-label="${item.name}を準備できている">
+                        <span class="check-visual"><span class="material-symbols-outlined" aria-hidden="true">check</span></span>
+                        <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
+                        <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize) : item.amount}</span><span class="supply-state">未確認</span></span>
+                        ${item.special ? '<span class="priority-tag">優先</span>' : ""}
+                      </label>
+                    `;
+                  })()}
                 `).join("")}
               </div>
             </section>
@@ -306,15 +448,31 @@ function renderResult() {
       </section>
     </div>
     <div class="result-actions">
-      <button id="image-share-button" class="button button-large" type="button"><span class="material-symbols-outlined" aria-hidden="true">image</span>結果画像をシェア</button>
+      <button id="image-share-button" class="button button-large" type="button"><span class="material-symbols-outlined" aria-hidden="true">image</span>画像で共有</button>
       <button id="image-download-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">download</span>画像を保存</button>
-      <button id="text-share-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">share</span>テキストで共有</button>
-      <button id="restart-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>もう一度診断する</button>
+      <button id="text-share-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">share</span>結果を共有</button>
+      <button id="restart-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>最初からやり直す</button>
     </div>
     <p id="share-status" class="copy-status" role="status" aria-live="polite"></p>
   `;
-  resultContent.querySelectorAll('.supply-item input').forEach((input) => {
-    input.addEventListener("change", updateChecklistProgress);
+  resultContent.querySelectorAll(".supply-item").forEach((item) => {
+    const checkbox = item.querySelector("input");
+    const name = item.querySelector(".supply-name").textContent;
+    const quantityInput = item.querySelector(".inventory-input");
+    if (quantityInput) {
+      const savedQuantity = savedProgress?.quantities?.[name];
+      if (Number.isFinite(savedQuantity)) quantityInput.value = String(savedQuantity);
+      quantityInput.addEventListener("input", () => {
+        updateChecklistProgress();
+        saveProgress(true);
+      });
+    } else {
+      checkbox.checked = Boolean(savedProgress?.checked?.[name]);
+      checkbox.addEventListener("change", () => {
+        updateChecklistProgress();
+        saveProgress(true);
+      });
+    }
   });
   updateChecklistProgress();
   document.querySelector("#image-share-button").addEventListener("click", shareImageResult);
@@ -324,48 +482,50 @@ function renderResult() {
 }
 
 function updateChecklistProgress() {
-  const checkboxes = [...resultContent.querySelectorAll(".supply-item input")];
-  const checkedCount = checkboxes.filter((input) => input.checked).length;
+  const items = [...resultContent.querySelectorAll(".supply-item")];
+  const checkedCount = items.filter(isSupplyReady).length;
   const progressBar = resultContent.querySelector("#checklist-progress-bar");
-  const rank = getReadinessRank(checkedCount, checkboxes.length);
-  checkboxes.forEach((input) => {
-    const state = input.closest(".supply-item").querySelector(".supply-state");
-    state.textContent = input.checked ? "準備済み" : "未準備";
-    state.classList.toggle("is-ready", input.checked);
+  items.forEach((item) => {
+    const state = item.querySelector(".supply-state");
+    const quantityInput = item.querySelector(".inventory-input");
+    let isReady;
+    if (quantityInput) {
+      const current = quantityInput.valueAsNumber;
+      const target = Number(item.dataset.target);
+      const shortage = target - current;
+      const unit = item.dataset.unit;
+      isReady = Number.isFinite(current) && shortage <= 0;
+      state.textContent = !Number.isFinite(current)
+        ? "現在量を入力"
+        : isReady
+          ? "目安に達しました"
+          : `あと ${formatQuantity(shortage)} ${unit}`;
+    } else {
+      isReady = item.querySelector('input[type="checkbox"]').checked;
+      state.textContent = isReady ? "用意あり" : "未確認";
+    }
+    state.classList.toggle("is-ready", isReady);
+    item.classList.toggle("is-ready", isReady);
   });
-  resultContent.querySelector("#checklist-rank").textContent = rank.grade;
-  resultContent.querySelector("#checklist-rank").className = `readiness-rank rank-${rank.grade.toLowerCase()}`;
-  resultContent.querySelector("#checklist-cheer").textContent = rank.message;
-  resultContent.querySelector("#checklist-progress-text").textContent = `${checkedCount} / ${checkboxes.length} 項目`;
+  resultContent.querySelector("#checklist-progress-text").textContent = `${checkedCount} / ${items.length} 項目`;
   progressBar.setAttribute("aria-valuenow", String(checkedCount));
-  progressBar.querySelector("span").style.width = `${checkboxes.length ? (checkedCount / checkboxes.length) * 100 : 0}%`;
+  progressBar.querySelector("span").style.width = `${items.length ? (checkedCount / items.length) * 100 : 0}%`;
 
   resultContent.querySelectorAll(".checklist-group").forEach((group) => {
-    const groupCheckboxes = [...group.querySelectorAll(".supply-item input")];
-    const groupChecked = groupCheckboxes.filter((input) => input.checked).length;
-    group.querySelector(".group-count").textContent = `${groupChecked} / ${groupCheckboxes.length}`;
-    group.classList.toggle("is-complete", groupChecked === groupCheckboxes.length);
+    const groupItems = [...group.querySelectorAll(".supply-item")];
+    const groupChecked = groupItems.filter(isSupplyReady).length;
+    group.querySelector(".group-count").textContent = `${groupChecked} / ${groupItems.length}`;
+    group.classList.toggle("is-complete", groupChecked === groupItems.length);
   });
 
-  const nextItem = checkboxes.find((input) => !input.checked && input.closest(".supply-item").querySelector(".priority-tag"))
-    || checkboxes.find((input) => !input.checked);
+  const nextItem = items.find((item) => !isSupplyReady(item) && item.querySelector(".priority-tag"))
+    || items.find((item) => !isSupplyReady(item));
   const nextMission = resultContent.querySelector("#next-mission");
   if (nextItem) {
-    const item = nextItem.closest(".supply-item");
-    const group = item.closest(".checklist-group");
-    nextMission.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">flag</span><span><strong>次のミッション</strong><br>${group.querySelector("h3").textContent}：${item.querySelector(".supply-name").textContent}（${item.querySelector(".supply-amount").textContent}）</span>`;
+    nextMission.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">lightbulb</span><span><strong>次に確認</strong><br>${nextItem.querySelector(".supply-name").textContent}（${nextItem.querySelector(".supply-amount").textContent}）</span>`;
   } else {
-    nextMission.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">celebration</span><span><strong>全ミッションクリア！</strong><br>わが家の備え、よくできました。</span>';
+    nextMission.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span><strong>すべてチェックしました</strong><br>食品や電池の期限も、ときどき確認してください。</span>';
   }
-}
-
-function getReadinessRank(checkedCount, totalCount) {
-  const ratio = totalCount ? checkedCount / totalCount : 0;
-  if (ratio === 1) return { grade: "S", message: "ミッション達成！わが家の備えはバッチリ！" };
-  if (ratio >= 0.75) return { grade: "A", message: "かなり心強い！あと少しでミッション達成。" };
-  if (ratio >= 0.5) return { grade: "B", message: "いい調子！必要な備えがそろってきました。" };
-  if (checkedCount > 0) return { grade: "C", message: "いいスタート！少しずつ備えていきましょう。" };
-  return { grade: "START", message: "まずは優先アイテムを1つチェック！" };
 }
 
 function getShareText(includeUrl = false) {
@@ -373,17 +533,16 @@ function getShareText(includeUrl = false) {
   const householdSize = answers[1];
   const items = getChecklistItems();
   const checkedCount = items.filter((item) => item.checked).length;
-  const rank = getReadinessRank(checkedCount, items.length);
   const checklist = items.map((item) =>
-    `${item.checked ? "☑" : "☐"} ${item.name}：${item.amount}`);
+    `${item.checked ? "☑" : "☐"} ${item.name}：${item.amount}${item.stockStatus ? `（${item.stockStatus}）` : ""}`);
   return [
-    "【わが家の備蓄点検】",
-    `${diagnosis.name}（${diagnosis.type}タイプ）`,
-    `備えランク：${rank.grade}（${checkedCount}/${items.length}項目）`,
+    "【家庭の備蓄チェック】",
+    diagnosis.name,
+    `準備状況：${checkedCount}/${items.length}項目`,
     `水：${householdSize * 3 * DAYS_OF_SUPPLIES}L以上（1人1日3L×${DAYS_OF_SUPPLIES}日分）`,
     `食料：${householdSize * 3 * DAYS_OF_SUPPLIES}食分以上（1人1日3食×${DAYS_OF_SUPPLIES}日分）`,
     "",
-    "備蓄チェックリスト：",
+    "備蓄品：",
     ...checklist,
     "",
     diagnosis.advice,
@@ -415,19 +574,43 @@ async function copyResult(status, text, shareFallback = false) {
     }
   }
   status.textContent = copied
-    ? "結果をコピーしました。家族に送って共有しましょう！"
+    ? "コピーしました。"
     : shareFallback
-      ? "共有・コピーができませんでした。ブラウザーの設定をご確認ください。"
-      : "コピーできませんでした。もう一度お試しください。";
+      ? "共有できませんでした。コピーも失敗しました。"
+      : "コピーできませんでした。";
 }
 
 function getChecklistItems() {
   return [...resultContent.querySelectorAll(".supply-item")].map((item) => ({
     name: item.querySelector(".supply-name").textContent,
     amount: item.querySelector(".supply-amount").textContent,
-    checked: item.querySelector("input").checked,
+    checked: isSupplyReady(item),
+    stockStatus: getStockStatus(item),
     special: Boolean(item.querySelector(".priority-tag")),
   }));
+}
+
+function isSupplyReady(item) {
+  const quantityInput = item.querySelector(".inventory-input");
+  if (!quantityInput) return item.querySelector('input[type="checkbox"]').checked;
+  const current = quantityInput.valueAsNumber;
+  return Number.isFinite(current) && current >= Number(item.dataset.target);
+}
+
+function formatQuantity(quantity) {
+  return new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 1 }).format(quantity);
+}
+
+function getStockStatus(item) {
+  const quantityInput = item.querySelector(".inventory-input");
+  if (!quantityInput || !Number.isFinite(quantityInput.valueAsNumber)) return "";
+  const current = quantityInput.valueAsNumber;
+  const target = Number(item.dataset.target);
+  const unit = item.dataset.unit;
+  const shortage = Math.max(0, target - current);
+  return shortage
+    ? `現在 ${formatQuantity(current)} ${unit}・あと ${formatQuantity(shortage)} ${unit}`
+    : `現在 ${formatQuantity(current)} ${unit}・目安達成`;
 }
 
 function roundedRect(context, x, y, width, height, radius) {
@@ -473,12 +656,11 @@ async function createResultImage() {
   const householdSize = answers[1];
   const items = getChecklistItems();
   const checkedCount = items.filter((item) => item.checked).length;
-  const rank = getReadinessRank(checkedCount, items.length);
   const columns = 2;
   const rows = Math.ceil(items.length / columns);
   const width = 1080;
   const padding = 64;
-  const rowHeight = 126;
+  const rowHeight = 150;
   const checklistTop = 730;
   const adviceTop = checklistTop + rows * rowHeight + 30;
   const height = adviceTop + 300;
@@ -506,26 +688,15 @@ async function createResultImage() {
   context.textBaseline = "top";
   context.fillStyle = "#b8eee0";
   context.font = '700 22px "Noto Sans JP", sans-serif';
-  context.fillText("にいぞ防災  |  わが家の備蓄点検", padding, 54);
+  context.fillText("にいぞ防災  |  家庭の備蓄チェック", padding, 54);
   context.fillStyle = "#ffffff";
   context.font = '800 48px "Noto Sans JP", sans-serif';
-  context.fillText("わが家の備蓄プラン", padding, 112);
+  context.fillText("家庭の備蓄チェック", padding, 112);
   context.fillStyle = "#e0f4ee";
   context.font = '500 25px "Noto Sans JP", sans-serif';
   context.fillText(`${householdSize}人家族  ・  ${diagnosis.name}`, padding, 185);
   context.font = '400 20px "Noto Sans JP", sans-serif';
   drawWrappedText(context, diagnosis.message, padding, 235, 810, 31, 2);
-  roundedRect(context, 914, 109, 102, 102, 28);
-  context.fillStyle = "rgba(255,255,255,.16)";
-  context.fill();
-  context.fillStyle = "#ffffff";
-  context.textAlign = "center";
-  context.font = '800 54px "Plus Jakarta Sans", sans-serif';
-  context.fillText(diagnosis.type, 965, 123);
-  context.font = '700 15px "Noto Sans JP", sans-serif';
-  context.fillText("タイプ", 965, 183);
-  context.textAlign = "left";
-
   roundedRect(context, padding, 365, width - padding * 2, 230, 28);
   context.fillStyle = "#ffffff";
   context.fill();
@@ -556,11 +727,11 @@ async function createResultImage() {
 
   context.fillStyle = "#172d2a";
   context.font = '800 27px "Noto Sans JP", sans-serif';
-  context.fillText("備蓄チェックリスト", padding, 632);
+  context.fillText("備蓄品", padding, 632);
   context.textAlign = "right";
   context.fillStyle = "#006a60";
   context.font = '700 18px "Noto Sans JP", sans-serif';
-  context.fillText(`${rank.grade} ランク  ・  ${checkedCount} / ${items.length} 項目`, width - padding, 638);
+  context.fillText(`${checkedCount} / ${items.length} 項目を準備済み`, width - padding, 638);
   context.textAlign = "left";
   roundedRect(context, padding, 674, width - padding * 2, 8, 4);
   context.fillStyle = "#dce7e2";
@@ -570,10 +741,6 @@ async function createResultImage() {
     context.fillStyle = "#168c78";
     context.fill();
   }
-  context.fillStyle = "#647773";
-  context.font = '500 16px "Noto Sans JP", sans-serif';
-  context.fillText(rank.message, padding, 692);
-
   const gap = 16;
   const cardWidth = (width - padding * 2 - gap) / 2;
   items.forEach((item, index) => {
@@ -581,7 +748,7 @@ async function createResultImage() {
     const row = index % rows;
     const x = padding + column * (cardWidth + gap);
     const y = checklistTop + row * rowHeight;
-    roundedRect(context, x, y, cardWidth, 110, 18);
+    roundedRect(context, x, y, cardWidth, 138, 18);
     context.fillStyle = item.checked ? "#e8f6ef" : "#ffffff";
     context.fill();
     context.strokeStyle = item.checked ? "#b6dfd1" : "#dce7e2";
@@ -610,8 +777,13 @@ async function createResultImage() {
     context.font = '700 17px "Noto Sans JP", sans-serif';
     drawWrappedText(context, item.name, x + 56, y + 20, cardWidth - 78, 23, 2);
     context.fillStyle = "#647773";
-    context.font = '400 14px "Noto Sans JP", sans-serif';
-    drawWrappedText(context, item.amount, x + 56, y + 68, cardWidth - 74, 19, 2);
+    context.font = '400 13px "Noto Sans JP", sans-serif';
+    drawWrappedText(context, item.amount, x + 56, y + 66, cardWidth - 74, 18, 2);
+    if (item.stockStatus) {
+      context.fillStyle = item.checked ? "#006a60" : "#a55318";
+      context.font = '600 13px "Noto Sans JP", sans-serif';
+      drawWrappedText(context, item.stockStatus, x + 56, y + 106, cardWidth - 74, 18, 1);
+    }
   });
 
   roundedRect(context, padding, adviceTop, width - padding * 2, 116, 22);
@@ -619,14 +791,14 @@ async function createResultImage() {
   context.fill();
   context.fillStyle = "#006a60";
   context.font = '800 18px "Noto Sans JP", sans-serif';
-  context.fillText("わが家へのアドバイス", padding + 24, adviceTop + 19);
+  context.fillText("確認しておきたいこと", padding + 24, adviceTop + 19);
   context.fillStyle = "#435b55";
   context.font = '500 16px "Noto Sans JP", sans-serif';
   drawWrappedText(context, diagnosis.advice, padding + 24, adviceTop + 51, width - padding * 2 - 48, 24, 2);
 
   context.fillStyle = "#647773";
   context.font = '400 14px "Noto Sans JP", sans-serif';
-  context.fillText("数量は目安です。持病・季節・地域に合わせて調整してください。", padding, adviceTop + 143);
+  context.fillText("数量は目安です。ご家庭の状況に合わせて調整してください。", padding, adviceTop + 143);
   context.fillStyle = "#006a60";
   context.font = '600 14px "Noto Sans JP", sans-serif';
   drawWrappedText(context, location.href, padding, adviceTop + 173, width - padding * 2, 20, 2);
@@ -644,7 +816,7 @@ function downloadBlob(blob) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "wagaya-bichiku-plan.png";
+  link.download = "katei-bichiku-check.png";
   document.body.appendChild(link);
   try {
     link.click();
@@ -656,47 +828,47 @@ function downloadBlob(blob) {
 
 async function downloadResultImage() {
   const status = document.querySelector("#share-status");
-  status.textContent = "結果画像を作成しています…";
+  status.textContent = "画像を作成しています…";
   try {
     downloadBlob(await createResultImage());
-    status.textContent = "結果画像を保存しました。";
+    status.textContent = "画像を保存しました。";
   } catch {
-    status.textContent = "画像を作成できませんでした。もう一度お試しください。";
+    status.textContent = "画像を作成できませんでした。";
   }
 }
 
 async function shareImageResult() {
   const status = document.querySelector("#share-status");
   let blob;
-  status.textContent = "結果画像を作成しています…";
+  status.textContent = "画像を作成しています…";
   try {
     blob = await createResultImage();
     if (typeof File === "function" && typeof navigator.share === "function") {
-      const file = new File([blob], "wagaya-bichiku-plan.png", { type: "image/png" });
+      const file = new File([blob], "katei-bichiku-check.png", { type: "image/png" });
       if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "わが家の備蓄点検", text: "わが家の備蓄点検結果です。" });
-        status.textContent = "結果画像を共有しました。";
+        await navigator.share({ files: [file], title: "家庭の備蓄チェック", text: "家庭の備蓄チェック結果です。" });
+        status.textContent = "画像を共有しました。";
         return;
       }
     }
     downloadBlob(blob);
-    status.textContent = "この端末は画像共有に対応していないため、画像を保存しました。保存した画像を共有してください。";
+    status.textContent = "画像を保存しました。保存した画像を共有してください。";
   } catch (error) {
     if (error && error.name === "AbortError") {
-      status.textContent = "画像の共有をキャンセルしました。";
+      status.textContent = "共有をキャンセルしました。";
       return;
     }
     if (blob) {
       try {
         downloadBlob(blob);
-        status.textContent = "画像共有に失敗したため、結果画像を保存しました。";
+        status.textContent = "共有できなかったため、画像を保存しました。";
         return;
       } catch {
-        status.textContent = "画像を共有・保存できませんでした。もう一度お試しください。";
+        status.textContent = "画像を共有・保存できませんでした。";
         return;
       }
     }
-    status.textContent = "画像を作成できませんでした。もう一度お試しください。";
+    status.textContent = "画像を作成できませんでした。";
   }
 }
 
@@ -705,8 +877,8 @@ async function shareTextResult() {
   const shareText = getShareText();
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title: "わが家の備蓄点検", text: shareText, url: location.href });
-      status.textContent = "結果を共有しました。";
+      await navigator.share({ title: "家庭の備蓄チェック", text: shareText, url: location.href });
+      status.textContent = "共有しました。";
       return;
     } catch (error) {
       if (error && error.name === "AbortError") {
@@ -719,24 +891,34 @@ async function shareTextResult() {
 }
 
 function restart() {
+  clearSavedProgress();
   answers.length = 0;
   currentQuestion = 0;
   renderQuestion();
   showScreen(welcomeScreen);
 }
 
-document.querySelector("#start-button").addEventListener("click", () => {
-  answers.length = 0;
-  currentQuestion = 0;
-  renderQuestion();
-  showScreen(questionScreen);
+document.querySelector("#start-button").addEventListener("click", startNewCheck);
+document.querySelector("#resume-button").addEventListener("click", resumeProgress);
+document.querySelector("#menu-resume-button").addEventListener("click", resumeProgress);
+document.querySelector('[data-menu-action="home"]').addEventListener("click", () => {
+  document.querySelector(".site-menu").open = false;
+  showScreen(welcomeScreen);
+});
+document.querySelector('[data-menu-action="new"]').addEventListener("click", startNewCheck);
+document.querySelector(".brand").addEventListener("click", (event) => {
+  event.preventDefault();
+  document.querySelector(".site-menu").open = false;
+  showScreen(welcomeScreen);
 });
 
 document.querySelector("#back-button").addEventListener("click", () => {
   if (currentQuestion === 0) {
+    saveProgress();
     showScreen(welcomeScreen);
     return;
   }
   currentQuestion -= 1;
   renderQuestion();
+  saveProgress();
 });
