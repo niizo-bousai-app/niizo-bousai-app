@@ -18,7 +18,7 @@ const QUESTIONS = [
   },
   {
     icon: "groups",
-    title: "家族は何人ですか？",
+    title: "一緒に備える家族は何人ですか？",
     input: true,
   },
   {
@@ -39,7 +39,7 @@ const QUESTIONS = [
   },
   {
     icon: "health_and_safety",
-    title: "薬や特別なケアが必要な家族はいますか？",
+    title: "薬や特別なケアが必要な方はいますか？",
     options: [
       { label: "はい", value: "yes", icon: "medical_services" },
       { label: "いいえ", value: "no", icon: "favorite" },
@@ -97,6 +97,11 @@ const SUPPLY_ITEMS = [
   { name: "携帯トイレ（凝固剤・処理袋）", icon: "wc", category: "basics", amount: (size) => `${size * 5 * DAYS_OF_SUPPLIES}回分（1人1日5回×${DAYS_OF_SUPPLIES}日分）`, stock: (size) => ({ target: size * 5 * DAYS_OF_SUPPLIES, unit: "回分" }), special: true },
   { name: "常備薬・お薬手帳", icon: "medication", category: "family", amount: "必要な方の処方薬を最低7日分", condition: (a) => a[4] === "yes", special: true },
   { name: "ケア用品・使い慣れた日用品", icon: "health_and_safety", category: "family", amount: "必要な方ごとに7日分", condition: (a) => a[4] === "yes" },
+  { name: "普段使う補助具", icon: "accessible", category: "family", amount: "眼鏡・補聴器・入れ歯・杖など、使うものを確認", condition: (a) => getHouseholdCounts(a[1]).senior > 0 },
+  { name: "紙おむつ", icon: "baby_changing_station", category: "family", amount: (_size, counts) => `${counts.baby * 8 * DAYS_OF_SUPPLIES}枚（赤ちゃん1人1日8枚を目安）`, stock: (_size, counts) => ({ target: counts.baby * 8 * DAYS_OF_SUPPLIES, unit: "枚" }), condition: (a) => getHouseholdCounts(a[1]).baby > 0, special: true },
+  { name: "おしりふき", icon: "sanitizer", category: "family", amount: (_size, counts) => `${counts.baby}パック（80枚程度入りを赤ちゃん1人1パック）`, stock: (_size, counts) => ({ target: counts.baby, unit: "パック" }), condition: (a) => getHouseholdCounts(a[1]).baby > 0 },
+  { name: "粉ミルク・液体ミルク", icon: "baby_changing_station", category: "family", amount: "使う場合：製品表示に沿って普段の授乳量を3日分", condition: (a) => getHouseholdCounts(a[1]).baby > 0, special: true },
+  { name: "離乳食", icon: "lunch_dining", category: "family", amount: "必要な月齢の場合：普段食べているものを3日分", condition: (a) => getHouseholdCounts(a[1]).baby > 0 },
   { name: "ペットフード", icon: "pets", category: "family", amount: "ペットごとに5〜7日分", condition: (a) => a[2] === "yes", special: true },
   { name: "ペット用飲み水", icon: "water_drop", category: "family", amount: "ペットごとに5〜7日分", condition: (a) => a[2] === "yes", special: true },
   { name: "ペットシーツ・トイレ用品", icon: "crib", category: "family", amount: "ペットごとに5〜7日分", condition: (a) => a[2] === "yes" },
@@ -112,6 +117,12 @@ const SUPPLY_ITEMS = [
 ];
 
 const DAYS_OF_SUPPLIES = 3;
+const HOUSEHOLD_TYPES = [
+  { id: "adult", label: "大人" },
+  { id: "child", label: "子ども" },
+  { id: "senior", label: "高齢者" },
+  { id: "baby", label: "赤ちゃん" },
+];
 const CHECKLIST_CATEGORIES = [
   { id: "basics", title: "水・食料・トイレ", subtitle: "まず必要なもの", icon: "emergency" },
   { id: "family", title: "家族・ペット用品", subtitle: "必要な家庭のみ", icon: "family_restroom" },
@@ -148,6 +159,10 @@ function loadSavedProgress() {
     if (typeof progress.completed !== "boolean") {
       progress.completed = progress.answers.length === QUESTIONS.length;
     }
+    progress.answers = progress.answers.map((answer, index) =>
+      index === 1 && typeof answer === "number"
+        ? { adult: answer, child: 0, senior: 0, baby: 0 }
+        : answer);
     return progress;
   } catch {
     document.querySelector("#storage-status").textContent = "保存した内容を読み込めませんでした。新しく始めてください。";
@@ -169,9 +184,40 @@ function isValidProgress(progress) {
     ["yes", "no"],
   ];
   return progress.answers.every((answer, index) => {
-    if (index === 1) return Number.isSafeInteger(answer) && answer > 0;
+    if (index === 1) {
+      if (Number.isSafeInteger(answer)) return answer > 0;
+      return isValidHouseholdCounts(answer);
+    }
     return validAnswers[index].includes(answer);
   }) && progress.currentQuestion <= progress.answers.length;
+}
+
+function isValidHouseholdCounts(counts) {
+  if (!counts || typeof counts !== "object") return false;
+  const values = HOUSEHOLD_TYPES.map(({ id }) => counts[id]);
+  return values.every((count) => Number.isSafeInteger(count) && count >= 0)
+    && Number.isSafeInteger(values.reduce((total, count) => total + count, 0))
+    && values.some((count) => count > 0);
+}
+
+function getHouseholdCounts(answer = answers[1]) {
+  if (typeof answer === "number") {
+    return { adult: answer, child: 0, senior: 0, baby: 0 };
+  }
+  if (!answer) return { adult: 0, child: 0, senior: 0, baby: 0 };
+  return Object.fromEntries(HOUSEHOLD_TYPES.map(({ id }) => [id, answer[id]]));
+}
+
+function getHouseholdSize() {
+  return Object.values(getHouseholdCounts()).reduce((total, count) => total + count, 0);
+}
+
+function getHouseholdComposition() {
+  const counts = getHouseholdCounts();
+  return HOUSEHOLD_TYPES
+    .filter(({ id }) => counts[id] > 0)
+    .map(({ id, label }) => `${label}${counts[id]}人`)
+    .join("・");
 }
 
 function saveProgress(includeChecklist = false) {
@@ -281,16 +327,22 @@ function renderQuestion() {
     <h2 id="question-title">${question.title}</h2>
     ${question.input ? `
       <form id="household-form" class="household-form">
-        <label for="household-size">人数</label>
-        <div class="household-input-row">
-          <input id="household-size" name="household-size" type="number" min="1" step="1" inputmode="numeric" required value="${answers[currentQuestion] || ""}" aria-describedby="household-hint">
-          <span>人</span>
-          <button class="answer-button" type="submit">
+        <div class="household-count-grid">
+          ${HOUSEHOLD_TYPES.map(({ id, label }) => `
+            <label class="household-count-field" for="household-${id}">
+              <span>${label}</span>
+              <span class="household-count-input">
+                <input id="household-${id}" name="${id}" type="number" min="0" step="1" inputmode="numeric" value="${getHouseholdCounts(answers[currentQuestion])[id] || 0}" aria-describedby="household-hint">
+                <span>人</span>
+              </span>
+            </label>
+          `).join("")}
+        </div>
+        <p id="household-hint" class="household-hint">いない欄は0人にしてください。同じ人は1つの欄だけに数えます。</p>
+        <button class="answer-button household-submit" type="submit">
             <span>次へ</span>
             <span class="material-symbols-outlined answer-arrow" aria-hidden="true">arrow_forward</span>
-          </button>
-        </div>
-        <p id="household-hint" class="household-hint">備蓄を一緒に使う人数を入力してください。</p>
+        </button>
       </form>
     ` : `
       <div class="answer-options" role="group" aria-labelledby="question-title">
@@ -306,19 +358,30 @@ function renderQuestion() {
   `;
   if (question.input) {
     const form = questionContent.querySelector("#household-form");
-    const input = form.querySelector("#household-size");
+    const inputs = HOUSEHOLD_TYPES.map(({ id }) => form.querySelector(`#household-${id}`));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (!input.reportValidity()) return;
-      const size = input.valueAsNumber;
-      if (!Number.isSafeInteger(size)) {
-        input.setCustomValidity("1人以上の整数を入力してください。");
-        input.reportValidity();
+      for (const input of inputs) {
+        input.setCustomValidity("");
+        const count = input.value === "" ? 0 : input.valueAsNumber;
+        if (!Number.isSafeInteger(count) || count < 0) {
+          input.setCustomValidity("0人以上の整数を入力してください。");
+          input.reportValidity();
+          return;
+        }
+      }
+      const counts = Object.fromEntries(HOUSEHOLD_TYPES.map(({ id }, index) => [
+        id,
+        inputs[index].value === "" ? 0 : inputs[index].valueAsNumber,
+      ]));
+      if (!isValidHouseholdCounts(counts)) {
+        inputs[0].setCustomValidity("家族の人数を1人以上入力してください。");
+        inputs[0].reportValidity();
         return;
       }
-      selectAnswer(size);
+      selectAnswer(counts);
     });
-    input.addEventListener("input", () => input.setCustomValidity(""));
+    inputs.forEach((input) => input.addEventListener("input", () => input.setCustomValidity("")));
   } else {
     questionContent.querySelectorAll(".answer-button").forEach((button) => {
       button.addEventListener("click", () => selectAnswer(button.dataset.value));
@@ -347,7 +410,9 @@ function getDiagnosis() {
 
 function renderResult() {
   const diagnosis = getDiagnosis();
-  const householdSize = answers[1];
+  const householdSize = getHouseholdSize();
+  const householdComposition = getHouseholdComposition();
+  const householdCounts = getHouseholdCounts();
   const waterLitres = householdSize * 3 * DAYS_OF_SUPPLIES;
   const mealCount = householdSize * 3 * DAYS_OF_SUPPLIES;
   const displayedItems = SUPPLY_ITEMS.filter((item) => !item.condition || item.condition(answers));
@@ -355,7 +420,7 @@ function renderResult() {
     ...category,
     items: displayedItems.filter((item) => item.category === category.id),
   })).filter((category) => category.items.length > 0);
-  const getStock = (item) => typeof item.stock === "function" ? item.stock(householdSize) : null;
+  const getStock = (item) => typeof item.stock === "function" ? item.stock(householdSize, householdCounts) : null;
 
   resultContent.innerHTML = `
     <div class="result-hero">
@@ -371,7 +436,7 @@ function renderResult() {
           <span class="card-heading-icon material-symbols-outlined" aria-hidden="true">priority_high</span>
           <h2 id="needs-title">水・食料の目安（3日分）</h2>
         </div>
-        <p class="needs-intro">${householdSize}人分の目安です。</p>
+        <p class="needs-intro">${householdSize}人分の目安です（${householdComposition}）。</p>
         <div class="need-quantity">
           <span class="need-label">飲料水</span>
           <strong class="need-value">${waterLitres} L</strong>
@@ -424,7 +489,7 @@ function renderResult() {
                         <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
                         <span class="supply-copy">
                           <span class="supply-name">${item.name}</span>
-                          <span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize) : item.amount}</span>
+                          <span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span>
                           <span class="inventory-row"><label for="stock-${item.category}-${item.name}">家にある量</label><input id="stock-${item.category}-${item.name}" class="inventory-input" type="number" min="0" step="${stock.step || 1}" inputmode="decimal" placeholder="未入力" aria-label="${item.name}の家にある量（${stock.unit}）"><span>${stock.unit}</span></span>
                           <span class="supply-state" aria-live="polite">現在量を入力</span>
                         </span>
@@ -435,7 +500,7 @@ function renderResult() {
                         <input type="checkbox" aria-label="${item.name}を準備できている">
                         <span class="check-visual"><span class="material-symbols-outlined" aria-hidden="true">check</span></span>
                         <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
-                        <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize) : item.amount}</span><span class="supply-state">未確認</span></span>
+                        <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span><span class="supply-state">未確認</span></span>
                         ${item.special ? '<span class="priority-tag">優先</span>' : ""}
                       </label>
                     `;
@@ -530,7 +595,8 @@ function updateChecklistProgress() {
 
 function getShareText(includeUrl = false) {
   const diagnosis = getDiagnosis();
-  const householdSize = answers[1];
+  const householdSize = getHouseholdSize();
+  const householdComposition = getHouseholdComposition();
   const items = getChecklistItems();
   const checkedCount = items.filter((item) => item.checked).length;
   const checklist = items.map((item) =>
@@ -538,6 +604,7 @@ function getShareText(includeUrl = false) {
   return [
     "【家庭の備蓄チェック】",
     diagnosis.name,
+    `家族構成：${householdComposition}`,
     `準備状況：${checkedCount}/${items.length}項目`,
     `水：${householdSize * 3 * DAYS_OF_SUPPLIES}L以上（1人1日3L×${DAYS_OF_SUPPLIES}日分）`,
     `食料：${householdSize * 3 * DAYS_OF_SUPPLIES}食分以上（1人1日3食×${DAYS_OF_SUPPLIES}日分）`,
@@ -653,7 +720,8 @@ async function createResultImage() {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
   const diagnosis = getDiagnosis();
-  const householdSize = answers[1];
+  const householdSize = getHouseholdSize();
+  const householdComposition = getHouseholdComposition();
   const items = getChecklistItems();
   const checkedCount = items.filter((item) => item.checked).length;
   const columns = 2;
@@ -695,8 +763,11 @@ async function createResultImage() {
   context.fillStyle = "#e0f4ee";
   context.font = '500 25px "Noto Sans JP", sans-serif';
   context.fillText(`${householdSize}人家族  ・  ${diagnosis.name}`, padding, 185);
+  context.fillStyle = "#e0f4ee";
+  context.font = '400 18px "Noto Sans JP", sans-serif';
+  context.fillText(householdComposition, padding, 220);
   context.font = '400 20px "Noto Sans JP", sans-serif';
-  drawWrappedText(context, diagnosis.message, padding, 235, 810, 31, 2);
+  drawWrappedText(context, diagnosis.message, padding, 255, 810, 29, 2);
   roundedRect(context, padding, 365, width - padding * 2, 230, 28);
   context.fillStyle = "#ffffff";
   context.fill();
