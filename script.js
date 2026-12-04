@@ -315,11 +315,12 @@ function showScreen(activeScreen) {
 function renderQuestion() {
   const question = QUESTIONS[currentQuestion];
   const progress = Math.round(((currentQuestion + 1) / QUESTIONS.length) * 100);
-  document.querySelector("#step-label").textContent = `QUESTION ${currentQuestion + 1} / ${QUESTIONS.length}`;
+  document.querySelector("#step-label").textContent = `質問 ${currentQuestion + 1} / ${QUESTIONS.length}`;
   document.querySelector("#progress-percent").textContent = `${progress}%`;
   document.querySelector("#progress-fill").style.width = `${progress}%`;
   document.querySelector(".progress-track").setAttribute("aria-valuenow", String(currentQuestion + 1));
   document.querySelector("#back-button").setAttribute("aria-label", currentQuestion === 0 ? "スタート画面に戻る" : "前の質問に戻る");
+  let selectedAnswer = answers[currentQuestion];
 
   questionContent.innerHTML = `
     <div class="question-icon"><span class="material-symbols-outlined" aria-hidden="true">${question.icon}</span></div>
@@ -340,20 +341,24 @@ function renderQuestion() {
         </div>
         <p id="household-hint" class="household-hint">いない欄は0人にしてください。同じ人は1つの欄だけに数えます。</p>
         <button class="answer-button household-submit" type="submit">
-            <span>次へ</span>
+            <span>次の質問へ</span>
             <span class="material-symbols-outlined answer-arrow" aria-hidden="true">arrow_forward</span>
         </button>
       </form>
     ` : `
       <div class="answer-options" role="group" aria-labelledby="question-title">
         ${question.options.map((option) => `
-          <button class="answer-button" type="button" data-value="${option.value}">
+          <button class="answer-button${selectedAnswer === option.value ? " is-selected" : ""}" type="button" data-value="${option.value}" aria-pressed="${selectedAnswer === option.value}">
             <span class="material-symbols-outlined" aria-hidden="true">${option.icon}</span>
             <span>${option.label}</span>
-            <span class="material-symbols-outlined answer-arrow" aria-hidden="true">arrow_forward</span>
+            <span class="material-symbols-outlined answer-arrow" aria-hidden="true">${selectedAnswer === option.value ? "check_circle" : "radio_button_unchecked"}</span>
           </button>
         `).join("")}
       </div>
+      <button id="question-next" class="button button-large question-next" type="button" ${selectedAnswer === undefined ? "disabled" : ""}>
+        ${currentQuestion === QUESTIONS.length - 1 ? "結果を見る" : "次の質問へ"}
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+      </button>
     `}
   `;
   if (question.input) {
@@ -384,8 +389,18 @@ function renderQuestion() {
     inputs.forEach((input) => input.addEventListener("input", () => input.setCustomValidity("")));
   } else {
     questionContent.querySelectorAll(".answer-button").forEach((button) => {
-      button.addEventListener("click", () => selectAnswer(button.dataset.value));
+      button.addEventListener("click", () => {
+        selectedAnswer = button.dataset.value;
+        questionContent.querySelectorAll(".answer-button").forEach((optionButton) => {
+          const isSelected = optionButton === button;
+          optionButton.classList.toggle("is-selected", isSelected);
+          optionButton.setAttribute("aria-pressed", String(isSelected));
+          optionButton.querySelector(".answer-arrow").textContent = isSelected ? "check_circle" : "radio_button_unchecked";
+        });
+        questionContent.querySelector("#question-next").disabled = false;
+      });
     });
+    questionContent.querySelector("#question-next").addEventListener("click", () => selectAnswer(selectedAnswer));
   }
 }
 
@@ -484,25 +499,31 @@ function renderResult() {
                   ${(() => {
                     const stock = getStock(item);
                     return stock ? `
-                      <div class="supply-item supply-item-quantified" data-category="${item.category}" data-target="${stock.target}" data-unit="${stock.unit}">
-                        <span class="check-visual" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
-                        <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
-                        <span class="supply-copy">
-                          <span class="supply-name">${item.name}</span>
-                          <span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span>
-                          <span class="inventory-row"><label for="stock-${item.category}-${item.name}">家にある量</label><input id="stock-${item.category}-${item.name}" class="inventory-input" type="number" min="0" step="${stock.step || 1}" inputmode="decimal" placeholder="未入力" aria-label="${item.name}の家にある量（${stock.unit}）"><span>${stock.unit}</span></span>
-                          <span class="supply-state" aria-live="polite">現在量を入力</span>
-                        </span>
-                        ${item.special ? '<span class="priority-tag">優先</span>' : ""}
+                      <div class="supply-entry">
+                        <div class="supply-item supply-item-quantified" data-category="${item.category}" data-target="${stock.target}" data-unit="${stock.unit}">
+                          <span class="check-visual" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
+                          <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
+                          <span class="supply-copy">
+                            <span class="supply-name">${item.name}</span>
+                            <span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span>
+                            <span class="inventory-row"><label for="stock-${item.category}-${item.name}">家にある量</label><input id="stock-${item.category}-${item.name}" class="inventory-input" type="number" min="0" step="${stock.step || 1}" inputmode="decimal" placeholder="未入力" aria-label="${item.name}の家にある量（${stock.unit}）"><span>${stock.unit}</span></span>
+                            <span class="supply-state" aria-live="polite">現在量を入力</span>
+                          </span>
+                          ${item.special ? '<span class="priority-tag">優先</span>' : ""}
+                        </div>
+                        <a class="amazon-link" href="https://www.amazon.co.jp/s?k=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Amazonで探す<span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
                       </div>
                     ` : `
-                      <label class="supply-item" data-category="${item.category}">
-                        <input type="checkbox" aria-label="${item.name}を準備できている">
-                        <span class="check-visual"><span class="material-symbols-outlined" aria-hidden="true">check</span></span>
-                        <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
-                        <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span><span class="supply-state">未確認</span></span>
-                        ${item.special ? '<span class="priority-tag">優先</span>' : ""}
-                      </label>
+                      <div class="supply-entry">
+                        <label class="supply-item" data-category="${item.category}">
+                          <input type="checkbox" aria-label="${item.name}を準備できている">
+                          <span class="check-visual"><span class="material-symbols-outlined" aria-hidden="true">check</span></span>
+                          <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
+                          <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span><span class="supply-state">未確認</span></span>
+                          ${item.special ? '<span class="priority-tag">優先</span>' : ""}
+                        </label>
+                        <a class="amazon-link" href="https://www.amazon.co.jp/s?k=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Amazonで探す<span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+                      </div>
                     `;
                   })()}
                 `).join("")}
