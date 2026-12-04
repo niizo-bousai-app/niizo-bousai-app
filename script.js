@@ -172,6 +172,7 @@ const STORAGE_KEY = "niizo-bousai-check-v1";
 const answers = [];
 let currentQuestion = 0;
 let savedProgress = loadSavedProgress();
+let resultLoadingTimeout;
 
 if (savedProgress) {
   answers.push(...savedProgress.answers);
@@ -330,6 +331,7 @@ function resumeProgress() {
 }
 
 function startNewCheck() {
+  window.clearTimeout(resultLoadingTimeout);
   clearSavedProgress();
   answers.length = 0;
   currentQuestion = 0;
@@ -457,9 +459,21 @@ function selectAnswer(value) {
     requestAnimationFrame(() => questionContent.classList.add("question-transition"));
     return;
   }
-  renderResult();
-  saveProgress(true);
+  saveProgress();
+  resultContent.innerHTML = `
+    <div class="result-loading" role="status" aria-live="polite">
+      <span class="result-loading-icon material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+      <p class="result-loading-kicker">あなたの回答を確認しています</p>
+      <h1 id="result-title">あなた専用の備蓄プランを作成中...</h1>
+      <p class="result-loading-description">ご家族の人数や暮らしに合わせて、水・食料の目安と必要な備蓄品を整理しています。</p>
+      <div class="result-loading-track" aria-hidden="true"><span></span></div>
+    </div>
+  `;
   showScreen(resultScreen);
+  resultLoadingTimeout = window.setTimeout(() => {
+    renderResult();
+    saveProgress(true);
+  }, 1600);
 }
 
 function getDiagnosis() {
@@ -483,9 +497,10 @@ function renderResult() {
   resultContent.innerHTML = `
     <div class="result-hero">
       <div>
-        <div class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">checklist</span>備蓄チェックの結果</div>
+        <div class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>あなた専用の備蓄プラン</div>
         <h1 id="result-title">${diagnosis.name}</h1>
         <p>${diagnosis.message}</p>
+        <p class="result-personalization"><span class="material-symbols-outlined" aria-hidden="true">person_check</span>ご家族の回答から作成しました。あなたの暮らしに合わせた備蓄チェックです。</p>
       </div>
     </div>
     <div class="result-grid">
