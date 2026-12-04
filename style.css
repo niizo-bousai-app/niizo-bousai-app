@@ -343,6 +343,7 @@ h1, h2, h3, p { margin-top: 0; }
 .advice-item .material-symbols-outlined { flex: 0 0 auto; color: var(--primary); font-size: 18px; }
 .checklist-card { grid-column: 1 / -1; }
 .checklist-intro { margin: -5px 0 17px; color: var(--muted); font-size: 12px; }
+.amazon-disclaimer { margin: -10px 0 17px; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .checklist-progress { margin-bottom: 15px; }
 .checklist-progress-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: var(--muted); font-size: 11px; }
 .checklist-progress-label span:last-child { color: var(--primary); font-weight: 700; }
@@ -518,6 +519,7 @@ h1, h2, h3, p { margin-top: 0; }
   .household-hint { font-size: 14px; }
   .card-heading h2 { font-size: 18px; }
   .needs-intro, .advice-item, .checklist-intro { font-size: 14px; }
+  .amazon-disclaimer { font-size: 12px; }
   .need-label { font-size: 13px; }
   .need-caption { font-size: 12px; }
   .checklist-progress-label { font-size: 13px; }

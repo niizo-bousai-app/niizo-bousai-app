@@ -129,6 +129,39 @@ const CHECKLIST_CATEGORIES = [
   { id: "power", title: "停電・連絡", subtitle: "明かりと充電", icon: "offline_bolt" },
   { id: "daily", title: "衛生用品・貴重品", subtitle: "避難生活で使うもの", icon: "health_and_safety" },
 ];
+const AMAZON_PRODUCT_LINKS = {
+  "飲料水": {
+    href: "https://www.amazon.co.jp/dp/B09F6KG6VQ",
+    label: "商品例: アイリスオーヤマ 5年保存水（2L×6本）",
+  },
+  "主食（ご飯・パンなど）": {
+    href: "https://www.amazon.co.jp/dp/B083TSYM18",
+    label: "商品例: 尾西食品 非常食9食セット（1人3日分）",
+  },
+  "おかず（缶詰・レトルトなど）": {
+    href: "https://www.amazon.co.jp/dp/B07TTLGFRR",
+    label: "商品例: 美味しい防災食 おかず9種セット",
+  },
+  "携帯トイレ（凝固剤・処理袋）": {
+    href: "https://www.amazon.co.jp/dp/B0HR9T4KY7",
+    label: "商品例: アイリスオーヤマ 非常用トイレ50回分",
+  },
+  "懐中電灯": {
+    href: "https://www.amazon.co.jp/dp/B07SVG1JQ1",
+    label: "商品例: Panasonic 防水LED懐中電灯",
+  },
+  "モバイルバッテリー": {
+    href: "https://www.amazon.co.jp/dp/B0DRFSZC5F",
+    label: "商品例: Anker 20,000mAh モバイルバッテリー",
+  },
+};
+const AMAZON_SEARCH_EXCLUDED = new Set([
+  "常備薬・お薬手帳",
+  "ケア用品・使い慣れた日用品",
+  "普段使う補助具",
+  "現金",
+  "身分証のコピー",
+]);
 
 const welcomeScreen = document.querySelector("#welcome-screen");
 const questionScreen = document.querySelector("#question-screen");
@@ -404,6 +437,16 @@ function renderQuestion() {
   }
 }
 
+function renderAmazonLink(item) {
+  if (AMAZON_SEARCH_EXCLUDED.has(item.name)) return "";
+  const product = AMAZON_PRODUCT_LINKS[item.name];
+  if (product) {
+    return `<a class="amazon-link" href="${product.href}" target="_blank" rel="noopener noreferrer">${product.label}<span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>`;
+  }
+  const query = encodeURIComponent(`防災 備蓄 ${item.name}`);
+  return `<a class="amazon-link" href="https://www.amazon.co.jp/s?k=${query}" target="_blank" rel="noopener noreferrer">Amazonで防災向け商品を探す<span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>`;
+}
+
 function selectAnswer(value) {
   answers[currentQuestion] = value;
   if (currentQuestion < QUESTIONS.length - 1) {
@@ -481,6 +524,7 @@ function renderResult() {
           <h2 id="checklist-title">備蓄品</h2>
         </div>
         <p class="checklist-intro">数量入力欄があるものは家にある量を入力してください。不足分が表示されます。その他はチェックで確認できます。</p>
+        <p class="amazon-disclaimer">Amazonリンクは商品例または検索結果です。必要な数量や仕様を確認して選んでください。</p>
         <div class="checklist-progress">
           <div class="checklist-progress-label"><span>準備できたもの</span><span id="checklist-progress-text">0 / ${displayedItems.length} 項目</span></div>
           <div id="checklist-progress-bar" class="checklist-progress-track" role="progressbar" aria-label="備蓄品の準備状況" aria-valuemin="0" aria-valuemax="${displayedItems.length}" aria-valuenow="0"><span></span></div>
@@ -511,7 +555,7 @@ function renderResult() {
                           </span>
                           ${item.special ? '<span class="priority-tag">優先</span>' : ""}
                         </div>
-                        <a class="amazon-link" href="https://www.amazon.co.jp/s?k=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Amazonで探す<span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+                        ${renderAmazonLink(item)}
                       </div>
                     ` : `
                       <div class="supply-entry">
@@ -522,7 +566,7 @@ function renderResult() {
                           <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span><span class="supply-state">未確認</span></span>
                           ${item.special ? '<span class="priority-tag">優先</span>' : ""}
                         </label>
-                        <a class="amazon-link" href="https://www.amazon.co.jp/s?k=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Amazonで探す<span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+                        ${renderAmazonLink(item)}
                       </div>
                     `;
                   })()}
