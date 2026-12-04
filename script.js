@@ -520,6 +520,18 @@ function renderResult() {
           <strong class="need-value">${mealCount}食分以上</strong>
           <div class="need-caption">${householdSize}人 × 1日3食 × ${DAYS_OF_SUPPLIES}日分</div>
         </div>
+        <details class="needs-sources">
+          <summary><span class="material-symbols-outlined" aria-hidden="true">info</span>目安の根拠・参考情報</summary>
+          <div class="source-copy">
+            <p>このアプリでは、始めやすい3日分を表示しています。食品は最低3日分、できれば1週間分、水は1人1日3Lが目安です。食料の「1日3食」は計算上の換算で、実際に必要な量は食事内容やご家庭の状況に合わせてください。</p>
+            <p>携帯トイレは1人1日5回を基準に計算しています。公的資料では、可能であれば1週間分の備蓄が推奨されています。</p>
+            <ul>
+              <li><a href="https://www.gov-online.go.jp/useful/202407/video-286084.html" target="_blank" rel="noopener noreferrer">政府広報オンライン：災害に備えた家庭備蓄のポイント</a></li>
+              <li><a href="https://www.bousai.go.jp/kohou/kouhoubousai/r06/111/news_08.html" target="_blank" rel="noopener noreferrer">防災情報のページ：トイレ備蓄の目安</a></li>
+            </ul>
+            <p class="source-checked">公的資料を確認：2026年12月4日</p>
+          </div>
+        </details>
       </section>
       <section class="result-card" aria-labelledby="advice-title">
         <div class="card-heading">
@@ -544,6 +556,15 @@ function renderResult() {
           <div class="checklist-progress-label"><span>準備できたもの</span><span id="checklist-progress-text">0 / ${displayedItems.length} 項目</span></div>
           <div id="checklist-progress-bar" class="checklist-progress-track" role="progressbar" aria-label="備蓄品の準備状況" aria-valuemin="0" aria-valuemax="${displayedItems.length}" aria-valuenow="0"><span></span></div>
         </div>
+        <section class="restock-summary" aria-labelledby="restock-title">
+          <div class="restock-heading">
+            <span class="card-heading-icon material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+            <h3 id="restock-title">先に買い足すもの</h3>
+          </div>
+          <ul id="restock-list" class="restock-list" aria-label="入力済み在庫の不足品"></ul>
+          <p id="restock-note" class="restock-note" role="status" aria-live="polite"></p>
+          <p class="restock-footnote">数量入力がある品だけを集計しています。数量入力のない品は、下の一覧で確認してください。</p>
+        </section>
         <p id="next-mission" class="next-mission" aria-live="polite"></p>
         <div class="checklist-groups">
           ${checklistGroups.map((category) => `
@@ -675,6 +696,48 @@ function updateChecklistProgress() {
   } else {
     nextMission.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span><strong>すべてチェックしました</strong><br>食品や電池の期限も、ときどき確認してください。</span>';
   }
+  updateRestockSummary(items);
+}
+
+function updateRestockSummary(items) {
+  const restockList = resultContent.querySelector("#restock-list");
+  const restockNote = resultContent.querySelector("#restock-note");
+  const shortages = items
+    .map((item) => {
+      const input = item.querySelector(".inventory-input");
+      if (!input || !Number.isFinite(input.valueAsNumber)) return null;
+      const shortage = Number(item.dataset.target) - input.valueAsNumber;
+      return shortage > 0 ? { item, shortage } : null;
+    })
+    .filter(Boolean)
+    .sort((left, right) => {
+      const leftPriority = left.item.querySelector(".priority-tag") ? 1 : 0;
+      const rightPriority = right.item.querySelector(".priority-tag") ? 1 : 0;
+      return rightPriority - leftPriority;
+    });
+
+  restockList.replaceChildren();
+  shortages.forEach(({ item, shortage }) => {
+    const entry = document.createElement("li");
+    const name = document.createElement("span");
+    const amount = document.createElement("strong");
+    name.textContent = item.querySelector(".supply-name").textContent;
+    amount.textContent = `あと ${formatQuantity(shortage)} ${item.dataset.unit}`;
+    entry.append(name, amount);
+    restockList.append(entry);
+  });
+
+  if (shortages.length) {
+    restockNote.textContent = `${shortages.length}項目で不足があります。優先度の高いものから表示しています。`;
+    return;
+  }
+  const unmeasuredItems = items.filter((item) => {
+    const input = item.querySelector(".inventory-input");
+    return input && !Number.isFinite(input.valueAsNumber);
+  });
+  restockNote.textContent = unmeasuredItems.length
+    ? "家にある量を入力すると、不足分がここにまとまります。"
+    : "入力した数量はすべて目安に達しています。";
 }
 
 function getShareText(includeUrl = false) {
