@@ -619,23 +619,27 @@ function updateChecklistProgress() {
     const state = item.querySelector(".supply-state");
     const quantityInput = item.querySelector(".inventory-input");
     let isReady;
+    let hasShortage = false;
     if (quantityInput) {
       const current = quantityInput.valueAsNumber;
       const target = Number(item.dataset.target);
       const shortage = target - current;
       const unit = item.dataset.unit;
       isReady = Number.isFinite(current) && shortage <= 0;
+      hasShortage = Number.isFinite(current) && shortage > 0;
       state.textContent = !Number.isFinite(current)
         ? "現在量を入力"
         : isReady
           ? "目安に達しました"
-          : `あと ${formatQuantity(shortage)} ${unit}`;
+          : `不足：あと ${formatQuantity(shortage)} ${unit}`;
     } else {
       isReady = item.querySelector('input[type="checkbox"]').checked;
       state.textContent = isReady ? "用意あり" : "未確認";
     }
     state.classList.toggle("is-ready", isReady);
+    state.classList.toggle("is-shortage", hasShortage);
     item.classList.toggle("is-ready", isReady);
+    item.classList.toggle("has-shortage", hasShortage);
   });
   resultContent.querySelector("#checklist-progress-text").textContent = `${checkedCount} / ${items.length} 項目`;
   progressBar.setAttribute("aria-valuenow", String(checkedCount));
