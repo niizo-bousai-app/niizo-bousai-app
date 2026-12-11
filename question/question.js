@@ -140,13 +140,13 @@ function selectAnswer(value) {
     return;
   }
   if (!saveProgress()) return;
-  location.href = "result.html";
+  location.href = "../result/result.html";
 }
 
 document.querySelector("#back-button").addEventListener("click", () => {
   if (currentQuestion === 0) {
     saveProgress();
-    location.href = "index.html";
+    location.href = "../index.html";
     return;
   }
   currentQuestion -= 1;
@@ -154,7 +154,7 @@ document.querySelector("#back-button").addEventListener("click", () => {
   saveProgress();
 });
 document.querySelector('[data-menu-action="home"]').addEventListener("click", () => {
-  location.href = "index.html";
+  location.href = "../index.html";
 });
 document.querySelector('[data-menu-action="resume"]').addEventListener("click", () => {
   location.reload();
@@ -166,7 +166,7 @@ document.querySelector('[data-menu-action="new"]').addEventListener("click", () 
 });
 
 if (savedProgress?.completed) {
-  location.href = "result.html";
+  location.href = "../result/result.html";
 } else {
   renderQuestion();
 }

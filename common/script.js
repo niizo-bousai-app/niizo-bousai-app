@@ -24,12 +24,12 @@ function startNewCheck() {
     setStorageStatus("\u9032\u6357\u3092\u4fdd\u5b58\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u30d6\u30e9\u30a6\u30b6\u30fc\u306e\u4fdd\u5b58\u8a2d\u5b9a\u3092\u3054\u78ba\u8a8d\u304f\u3060\u3055\u3044\u3002");
     return;
   }
-  location.href = "question.html";
+  location.href = "question/question.html";
 }
 
 function resumeProgress() {
   if (!savedProgress) return;
-  location.href = savedProgress.completed ? "result.html" : "question.html";
+  location.href = savedProgress.completed ? "result/result.html" : "question/question.html";
 }
 
 document.querySelector("#start-button").addEventListener("click", startNewCheck);

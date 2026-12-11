@@ -38,7 +38,7 @@ function restart() {
     setStorageStatus("\u4fdd\u5b58\u5185\u5bb9\u3092\u524a\u9664\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f\u3002");
     return;
   }
-  location.href = "index.html";
+  location.href = "../index.html";
 }
 
 function renderAmazonLink(item) {
@@ -684,7 +684,7 @@ async function shareTextResult() {
 }
 
 if (!savedProgress || answers.length !== QUESTIONS.length || !savedProgress.completed) {
-  location.href = "index.html";
+  location.href = "../index.html";
 } else {
   resultContent.innerHTML = `
     <div class="result-loading" role="status" aria-live="polite">
