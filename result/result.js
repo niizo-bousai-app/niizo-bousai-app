@@ -18,6 +18,7 @@ function saveProgress(includeChecklist = false) {
     });
   }
   savedProgress = {
+    ...savedProgress,
     version: 1,
     answers: [...answers],
     currentQuestion: savedProgress.currentQuestion,
@@ -76,8 +77,10 @@ function renderResult() {
         <h1 id="result-title">${diagnosis.name}</h1>
         <p>${diagnosis.message}</p>
         <p class="result-personalization"><span class="material-symbols-outlined" aria-hidden="true">person_check</span>ご家族の回答から作成しました。あなたの暮らしに合わせた備蓄チェックです。</p>
+        ${renderGameResultBadge()}
       </div>
     </div>
+    ${renderGameJourney()}
     <div class="result-grid">
       <section class="result-card needs-card" aria-labelledby="needs-title">
         <div class="card-heading">
@@ -161,6 +164,7 @@ function renderResult() {
                           <span class="supply-copy">
                             <span class="supply-name">${item.name}</span>
                             <span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span>
+                            ${renderGameSupplyBadges(item.name)}
                             <span class="inventory-row"><label for="stock-${item.category}-${item.name}">家にある量</label><input id="stock-${item.category}-${item.name}" class="inventory-input" type="number" min="0" step="${stock.step || 1}" inputmode="decimal" placeholder="未入力" aria-label="${item.name}の家にある量（${stock.unit}）"><span>${stock.unit}</span></span>
                             <span class="supply-state" aria-live="polite">現在量を入力</span>
                           </span>
@@ -174,7 +178,7 @@ function renderResult() {
                           <input type="checkbox" aria-label="${item.name}を準備できている">
                           <span class="check-visual"><span class="material-symbols-outlined" aria-hidden="true">check</span></span>
                           <span class="material-symbols-outlined supply-icon" aria-hidden="true">${item.icon}</span>
-                          <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span><span class="supply-state">未確認</span></span>
+                          <span class="supply-copy"><span class="supply-name">${item.name}</span><span class="supply-amount">${typeof item.amount === "function" ? item.amount(householdSize, householdCounts) : item.amount}</span>${renderGameSupplyBadges(item.name)}<span class="supply-state">未確認</span></span>
                           ${item.special ? '<span class="priority-tag">優先</span>' : ""}
                         </label>
                         ${renderAmazonLink(item)}
@@ -192,6 +196,7 @@ function renderResult() {
       <button id="image-share-button" class="button button-large" type="button"><span class="material-symbols-outlined" aria-hidden="true">image</span>画像で共有</button>
       <button id="image-download-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">download</span>画像を保存</button>
       <button id="text-share-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">share</span>結果を共有</button>
+      <a class="button button-secondary game-retry-button" href="../game/game.html"><span class="material-symbols-outlined" aria-hidden="true">sports_esports</span>もう一度買い出しゲームに挑戦する</a>
       <button id="restart-button" class="button button-secondary" type="button"><span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>最初からやり直す</button>
     </div>
     <p id="share-status" class="copy-status" role="status" aria-live="polite"></p>
@@ -220,6 +225,205 @@ function renderResult() {
   document.querySelector("#image-download-button").addEventListener("click", downloadResultImage);
   document.querySelector("#text-share-button").addEventListener("click", shareTextResult);
   document.querySelector("#restart-button").addEventListener("click", restart);
+}
+
+function renderGameResultBadge() {
+  const gameResult = savedProgress?.gameResult;
+  if (!gameResult || !Number.isFinite(gameResult.score)) return "";
+  const rank = gameResult.score < 50
+    ? { icon: "🌰", name: "たね" }
+    : gameResult.score < 80
+      ? { icon: "🌿", name: "芽吹き" }
+      : gameResult.score < 100
+        ? { icon: "🌱", name: "元気な双葉" }
+        : { icon: "🌻", name: "花咲く双葉" };
+  return `<div class="game-result-badge" aria-label="そなえのかご ${gameResult.score}点、${rank.name}ランク">
+    <span class="game-result-label">そなえのかご</span>
+    <strong>${rank.icon} ${rank.name}</strong>
+    <span class="game-result-score">${Math.round(gameResult.score)}<small> / 100 点</small></span>
+  </div>`;
+}
+
+const GAME_PRODUCT_LABELS = {
+  water_2l: "水 2L×6本",
+  water_500ml: "水 500mL×24本",
+  pack_rice: "パックご飯",
+  retort_curry: "レトルトカレー",
+  canned_food: "缶詰 4缶セット",
+  cup_noodles: "カップ麺",
+  bread_snack: "パン・お菓子",
+  portable_toilet: "携帯トイレ",
+  wet_wipes: "ウェットティッシュ",
+  led_light: "LED懐中電灯",
+  batteries: "乾電池",
+  mobile_battery: "モバイルバッテリー",
+  diapers: "紙おむつ",
+  baby_milk: "液体ミルク",
+  pet_food: "ペットフード",
+  pet_sheets: "ペットシーツ",
+};
+
+function escapeGameJourneyText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+function renderGameJourney() {
+  const gameResult = savedProgress?.gameResult;
+  if (!gameResult || !Number.isFinite(gameResult.score)) return "";
+
+  const purchasedItems = Array.isArray(gameResult.purchasedItems)
+    ? gameResult.purchasedItems.filter((item) => item && typeof item.id === "string" && Number.isFinite(item.quantity) && item.quantity > 0)
+    : Object.entries(Array.isArray(gameResult.purchasedIds)
+      ? gameResult.purchasedIds.reduce((counts, id) => {
+          if (typeof id === "string" && GAME_PRODUCT_LABELS[id]) counts[id] = (counts[id] || 0) + 1;
+          return counts;
+        }, {})
+      : {}).map(([id, quantity]) => ({ id, quantity, name: GAME_PRODUCT_LABELS[id] }));
+  const purchasesMarkup = purchasedItems.length
+    ? `<ul class="game-journey-list">${purchasedItems.map((item) => {
+        const name = GAME_PRODUCT_LABELS[item.id] || item.name || "購入品";
+        const quantity = Math.min(999, Math.floor(item.quantity));
+        const specification = typeof item.spec === "string" ? item.spec : "";
+        return `<li><span>${escapeGameJourneyText(name)}${specification ? `<small>${escapeGameJourneyText(specification)}</small>` : ""}</span><strong>${quantity}点</strong></li>`;
+      }).join("")}</ul>`
+    : `<p class="game-journey-empty">${gameResult.skipped ? "買い出しをスキップし、自宅の最低限ストックで挑戦しました。" : "購入品はありませんでした。"}</p>`;
+  const eventHistory = Array.isArray(gameResult.eventHistory)
+    ? gameResult.eventHistory.filter((entry) => entry && typeof entry === "object")
+    : null;
+  const eventsMarkup = eventHistory
+    ? eventHistory.length
+      ? `<ol class="game-event-list">${eventHistory.map((entry) => {
+          const used = typeof entry.consumedProductId === "string" && GAME_PRODUCT_LABELS[entry.consumedProductId]
+            ? `${GAME_PRODUCT_LABELS[entry.consumedProductId]} ${Math.max(0, Math.floor(Number(entry.consumedQuantity) || 0))}点`
+            : Number.isFinite(entry.consumedWaterLitres) && entry.consumedWaterLitres > 0
+              ? `飲料水 ${Math.floor(entry.consumedWaterLitres)}L`
+              : entry.scorePenalty
+                ? `備えがなく ${Math.floor(Number(entry.scorePenalty) || 0)}点減点`
+                : "備蓄品の消費なし";
+          return `<li>
+            <span class="game-event-day">${escapeGameJourneyText(entry.day || "イベント")}</span>
+            <span class="game-event-copy"><strong>${escapeGameJourneyText(entry.title || "災害時の行動")}</strong><span>選択：${escapeGameJourneyText(entry.choice || "記録なし")}</span><small>消費：${escapeGameJourneyText(used)}</small></span>
+          </li>`;
+        }).join("")}</ol>`
+      : '<p class="game-journey-empty">イベントの選択記録はありません。</p>'
+    : '<p class="game-journey-empty">以前のプレイ記録のため、イベントの選択履歴はありません。</p>';
+  const inventory = gameResult.finalInventory && typeof gameResult.finalInventory === "object"
+    ? gameResult.finalInventory
+    : null;
+  const inventoryRows = inventory
+    ? [
+        ["waterLitres", "飲料水", "L", "always"],
+        ["readyMeals", "調理不要の食料", "食分", "always"],
+        ["toilet", "携帯トイレ", "個", "apartment"],
+        ["wipes", "ウェットティッシュ", "パック", "always"],
+        ["light", "懐中電灯", "本", "always"],
+        ["batteries", "乾電池", "パック", "always"],
+        ["diapers", "紙おむつ", "パック", "baby"],
+        ["milk", "液体ミルク", "本", "baby"],
+        ["petFood", "ペットフード", "パック", "pet"],
+        ["petSheets", "ペットシーツ", "パック", "pet"],
+      ].filter(([key, , , relevant]) => Number.isFinite(inventory[key])
+        && (inventory[key] > 0
+          || relevant === "always"
+          || (relevant === "apartment" && answers[3] === "apartment")
+          || (relevant === "baby" && getHouseholdCounts(answers[1]).baby > 0)
+          || (relevant === "pet" && answers[2] === "yes")))
+      .map(([key, label, unit]) => `<li><span>${label}</span><strong>${Math.max(0, inventory[key]).toLocaleString("ja-JP")} ${unit}</strong></li>`)
+      .join("")
+    : "";
+  const breakdown = gameResult.breakdown && typeof gameResult.breakdown === "object" ? gameResult.breakdown : null;
+  const scoreRows = breakdown
+    ? [
+        ["生存に必要な備え", breakdown.survival, "70点"],
+        ["予備・快適ボーナス", breakdown.reserve, "20点"],
+        ["買い物上手ボーナス", breakdown.shopping, "10点"],
+        ...(Number.isFinite(breakdown.eventPenalty) && breakdown.eventPenalty > 0
+          ? [["イベントでの減点", `−${Math.floor(breakdown.eventPenalty)}点`, ""]]
+          : []),
+      ].filter(([, value]) => Number.isFinite(value) || typeof value === "string")
+      .map(([label, value, max]) => `<li><span>${label}</span><strong>${Number.isFinite(value) ? `${Math.floor(value)} / ${max}` : value}</strong></li>`)
+      .join("")
+    : '<li class="game-journey-empty">このプレイの採点内訳は保存されていません。</li>';
+  const scoreRowsMarkup = scoreRows || '<li class="game-journey-empty">このプレイの採点内訳は保存されていません。</li>';
+  const shortages = Array.isArray(gameResult.shortageSupplyNames)
+    ? gameResult.shortageSupplyNames.filter((name) => typeof name === "string")
+    : [];
+  const shortagesMarkup = shortages.length
+    ? `<ul class="game-shortage-list">${shortages.map((name) => `<li>${escapeGameJourneyText(name)}</li>`).join("")}</ul>`
+    : '<p class="game-journey-empty">ゲーム判定での不足はありませんでした。</p>';
+  const status = gameResult.isClear === true
+    ? "3日間をクリア"
+    : gameResult.isClear === false
+      ? "不足あり"
+      : "チャレンジ結果";
+  const spentMarkup = Number.isFinite(gameResult.spent)
+    ? `<p class="game-spent">買い物合計 <strong>${Math.max(0, Math.floor(gameResult.spent)).toLocaleString("ja-JP")}円</strong></p>`
+    : "";
+
+  return `<section class="game-journey-card" aria-labelledby="game-journey-title">
+    <div class="game-journey-heading">
+      <div><p class="game-journey-kicker">そなえのかご · プレイ記録</p><h2 id="game-journey-title">買い物から災害後まで</h2></div>
+      <div class="game-journey-total"><span>${status}</span><strong>${Math.round(gameResult.score)}<small> / 100点</small></strong></div>
+    </div>
+    <ol class="game-journey-steps" aria-label="ゲームの流れ">
+      <li><span>1</span>買い物</li><li><span>2</span>災害時の選択</li><li><span>3</span>残った備えで判定</li>
+    </ol>
+    <p class="game-journey-note">ここに表示するのはゲーム内の記録です。下の「家にある量」やチェック欄には反映していません。</p>
+    <div class="game-journey-grid">
+      <section class="game-journey-section" aria-labelledby="game-purchases-title">
+        <h3 id="game-purchases-title">買ったもの</h3>${purchasesMarkup}${spentMarkup}
+      </section>
+      <section class="game-journey-section" aria-labelledby="game-events-title">
+        <h3 id="game-events-title">災害時に選んだ行動</h3>${eventsMarkup}
+      </section>
+      <section class="game-journey-section" aria-labelledby="game-inventory-title">
+        <h3 id="game-inventory-title">3日後に残った備え</h3>
+        ${inventoryRows ? `<ul class="game-journey-list">${inventoryRows}</ul>` : '<p class="game-journey-empty">このプレイの最終在庫は保存されていません。</p>'}
+      </section>
+      <section class="game-journey-section" aria-labelledby="game-score-title">
+        <h3 id="game-score-title">点数と不足の理由</h3>
+        <ul class="game-score-list">${scoreRowsMarkup}</ul>
+        ${shortagesMarkup}
+      </section>
+    </div>
+  </section>`;
+}
+
+const GAME_SUPPLY_MAP = {
+  water_2l: ["飲料水"],
+  water_500ml: ["飲料水"],
+  retort_curry: ["おかず（缶詰・レトルトなど）"],
+  canned_food: ["おかず（缶詰・レトルトなど）"],
+  bread_snack: ["主食（ご飯・パンなど）"],
+  portable_toilet: ["携帯トイレ（凝固剤・処理袋）"],
+  wet_wipes: ["ウェットティッシュ"],
+  led_light: ["懐中電灯"],
+  batteries: ["予備電池"],
+  mobile_battery: ["モバイルバッテリー"],
+  diapers: ["紙おむつ", "おしりふき"],
+  baby_milk: ["粉ミルク・液体ミルク"],
+  pet_food: ["ペットフード"],
+  pet_sheets: ["ペットシーツ・トイレ用品"],
+};
+
+function renderGameSupplyBadges(supplyName) {
+  const gameResult = savedProgress?.gameResult;
+  if (!gameResult) return "";
+  const purchased = new Set(gameResult.purchasedIds || []);
+  const secured = Object.entries(GAME_SUPPLY_MAP).some(([id, names]) =>
+    purchased.has(id) && names.includes(supplyName));
+  const shortage = (gameResult.shortageSupplyNames || []).includes(supplyName);
+  if (!secured && !shortage) return "";
+  return `<span class="game-supply-badges">
+    ${secured ? '<span class="game-supply-badge is-secured">🧺 かごで確保！</span>' : ""}
+    ${shortage ? '<span class="game-supply-badge is-shortage">⚠️ ゲームで不足！</span>' : ""}
+  </span>`;
 }
 
 function updateChecklistProgress() {
