@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17243a">
+    <meta name="description" content="そなえのかごで買い出しに挑戦。家族に必要な備えをゲームで学ぼう。">
+    <title>そなえのかご | にいぞ防災</title>
+    <link rel="icon" type="image/png" href="../common/sonae-no-kago-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="game.css">
+    <script src="../common/common.js" defer></script>
+    <script src="game.js" defer></script>
+  </head>
+  <body class="game-body">
+    <header class="game-topbar">
+      <a class="game-brand" href="../index.html" aria-label="にいぞ防災トップへ">
+        <img src="../common/sonae-no-kago-logo.png" alt="">
+        <span><small>ぼうさい RPG</small><strong>そなえのかご</strong></span>
+      </a>
+      <div class="game-top-actions">
+        <span id="game-stage-tag" class="game-step-tag"><span class="pixel-dot"></span>STAGE 01 / 04 · ものがたり</span>
+        <button id="sound-toggle" class="pixel-button sound-button" type="button" aria-pressed="false">♪ 効果音 OFF</button>
+      </div>
+    </header>
+
+    <div id="game-app" class="game-layout">
+      <main class="stage-column">
+        <section class="market-scene pixel-window" aria-label="2.5Dスーパー店内">
+          <div class="market-sign"><span>YAOKO</span><small>そなえの いちば</small></div>
+          <div class="scene-shelf scene-shelf-left" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="scene-shelf scene-shelf-right" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="scene-aisle" aria-hidden="true">
+            <span class="aisle-tile"></span><span class="aisle-tile"></span><span class="aisle-tile"></span>
+            <span class="aisle-tile"></span><span class="aisle-tile"></span><span class="aisle-tile"></span>
+            <span class="aisle-tile"></span><span class="aisle-tile"></span><span class="aisle-tile"></span>
+          </div>
+          <div id="scene-player" class="scene-player" aria-hidden="true">
+            <svg viewBox="0 0 24 32" shape-rendering="crispEdges">
+              <rect x="7" y="2" width="10" height="3" fill="#28533d"/>
+              <rect x="5" y="5" width="14" height="10" fill="#f3c58f"/>
+              <rect x="7" y="8" width="2" height="2" fill="#18243a"/>
+              <rect x="15" y="8" width="2" height="2" fill="#18243a"/>
+              <rect x="4" y="15" width="16" height="9" fill="#77b95c"/>
+              <rect x="6" y="24" width="5" height="6" fill="#e9b65d"/>
+              <rect x="14" y="24" width="5" height="6" fill="#e9b65d"/>
+              <rect x="3" y="1" width="3" height="4" fill="#9ad65d"/>
+              <rect x="18" y="1" width="3" height="4" fill="#9ad65d"/>
+            </svg>
+          </div>
+          <div class="scene-overlay">
+            <div class="scene-location"><span class="pixel-dot"></span>にいぞスーパー / <span id="scene-aisle-name">水・食料</span></div>
+            <div class="scene-prompt">▶ 売り場を回って、必要な品を探そう</div>
+          </div>
+        </section>
+
+        <nav id="aisle-map" class="aisle-map pixel-window" aria-label="売り場の移動">
+          <div class="aisle-map-heading">
+            <strong>お店を歩いて売り場を回ろう</strong>
+            <span id="aisle-progress" role="status" aria-live="polite">1 / 4 売り場</span>
+          </div>
+          <div id="aisle-buttons" class="aisle-buttons"></div>
+        </nav>
+
+        <section class="tanegirl-guide pixel-window" aria-label="たねちゃんの案内">
+          <div class="tanegirl-sprite" aria-hidden="true">
+            <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+              <rect x="10" y="2" width="12" height="4" fill="#28533d"/>
+              <rect x="6" y="6" width="20" height="11" fill="#f3c58f"/>
+              <rect x="8" y="8" width="3" height="3" fill="#18243a"/>
+              <rect x="21" y="8" width="3" height="3" fill="#18243a"/>
+              <rect x="13" y="13" width="7" height="2" fill="#c45b64"/>
+              <rect x="4" y="17" width="24" height="12" fill="#77b95c"/>
+              <rect x="1" y="19" width="4" height="8" fill="#f3c58f"/>
+              <rect x="27" y="19" width="4" height="8" fill="#f3c58f"/>
+              <rect x="7" y="29" width="7" height="9" fill="#e9b65d"/>
+              <rect x="18" y="29" width="7" height="9" fill="#e9b65d"/>
+              <rect x="5" y="37" width="9" height="3" fill="#34445a"/>
+              <rect x="18" y="37" width="10" height="3" fill="#34445a"/>
+              <rect x="4" y="1" width="4" height="5" fill="#9ad65d"/>
+              <rect x="24" y="1" width="4" height="5" fill="#9ad65d"/>
+            </svg>
+          </div>
+          <div class="guide-copy">
+            <strong><span>▶</span> たねちゃん</strong>
+            <p id="guide-message">売り場を移動して棚を見てみよう。値札の「＋」で買い物メモの品物がカゴに入るよ！</p>
+          </div>
+        </section>
+
+        <section class="mission-board pixel-window" aria-labelledby="mission-title">
+          <div class="mission-heading">
+            <div>
+              <p class="pixel-kicker">YOUR SHOPPING QUEST</p>
+              <h2 id="mission-title">ぼうけんの買い物メモ</h2>
+            </div>
+            <span id="mission-progress" class="mission-progress" role="status" aria-live="polite">0 / 0</span>
+          </div>
+          <p class="mission-caption">光っている品物が目標だよ。見つけたらメモにチェック！必要な量は、さいごの判定で確認しよう。</p>
+          <ul id="mission-list" class="mission-list"></ul>
+        </section>
+
+        <section class="shop-section" aria-labelledby="shop-title">
+          <div class="section-title-row">
+            <div><p id="active-aisle-kicker" class="pixel-kicker">売り場 1 / 4</p><h1 id="shop-title">水・食料</h1></div>
+            <p class="shop-instruction">値札を見て、予算内でそろえよう</p>
+          </div>
+          <div id="shop-grid" class="shop-grid" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <aside class="cart-sidebar" aria-label="お財布と買い物カゴ">
+        <section class="wallet-card pixel-window" aria-labelledby="wallet-title">
+          <p class="pixel-kicker">YOUR WALLET</p>
+          <h2 id="wallet-title">さいふ</h2>
+          <strong class="wallet-amount" data-wallet-total>¥0</strong>
+          <div class="wallet-progress"><span data-wallet-progress></span></div>
+          <div class="wallet-numbers">
+            <span>使用 <b data-wallet-spent>¥0</b></span>
+            <span>のこり <b data-wallet-remaining>¥0</b></span>
+          </div>
+          <p id="family-budget-note" class="family-budget-note"></p>
+        </section>
+        <section class="cart-card pixel-window" aria-labelledby="cart-title">
+          <div class="cart-heading"><h2 id="cart-title">🧺 かいものカゴ</h2><span id="cart-count" class="cart-count">0</span></div>
+          <div id="cart-list" class="cart-list"><p class="empty-cart">カゴはまだ空っぽだよ</p></div>
+          <div class="cart-total"><span>合計</span><strong id="cart-total">¥0</strong></div>
+          <button class="pixel-button checkout-button" type="button">レジへ進む <span>▶</span></button>
+          <button class="skip-button" type="button">⏭️ 買い出しをスキップ</button>
+        </section>
+        <p class="sidebar-hint">必要なものを選んで<br>むりなく予算をつかおう！</p>
+      </aside>
+    </div>
+
+    <div id="mobile-wallet" class="mobile-wallet" aria-label="お財布">
+      <span>さいふ <strong data-wallet-total>¥0</strong></span>
+      <span>のこり <strong data-wallet-remaining>¥0</strong></span>
+      <span class="mobile-wallet-meter"><i data-wallet-progress></i></span>
+    </div>
+    <div id="mobile-cart-bar" class="mobile-cart-bar">
+      <button id="open-cart-button" class="pixel-button cart-open-button" type="button">🧺 カゴ <b id="mobile-cart-count">0</b>点 <span id="mobile-cart-total">¥0</span></button>
+      <button class="pixel-button checkout-button" type="button">レジへ ▶</button>
+    </div>
+
+    <div id="cart-drawer-overlay" class="game-overlay" hidden>
+      <section id="cart-drawer" class="cart-drawer pixel-window" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+        <div class="drawer-heading"><h2 id="drawer-title">🧺 かいものカゴ</h2><button class="icon-close" type="button" data-close-drawer aria-label="カゴを閉じる">×</button></div>
+        <div id="drawer-cart-list" class="cart-list"></div>
+        <div class="cart-total"><span>合計</span><strong id="drawer-cart-total">¥0</strong></div>
+        <button class="pixel-button checkout-button" type="button">レジへ進む <span>▶</span></button>
+        <button class="skip-button" type="button">⏭️ 買い出しをスキップ</button>
+      </section>
+    </div>
+
+    <div id="skip-modal-overlay" class="game-overlay" hidden>
+      <section class="confirm-modal pixel-window" role="dialog" aria-modal="true" aria-labelledby="skip-title" aria-describedby="skip-description">
+        <p class="pixel-kicker">HIGH DIFFICULTY ROUTE</p>
+        <h2 id="skip-title">買い出しをスキップする？</h2>
+        <p id="skip-description">お店では買わず、自宅の最低限ストック（水3L・パン2食・電池なし懐中電灯）だけで災害に挑戦します。とても難しいルートです。</p>
+        <div class="modal-actions">
+          <button id="cancel-skip-button" class="pixel-button secondary-pixel-button" type="button">お店にもどる</button>
+          <button id="confirm-skip-button" class="pixel-button danger-pixel-button" type="button">スキップして挑戦</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="story-overlay" class="game-overlay story-overlay">
+      <section class="story-panel pixel-window" role="dialog" aria-modal="true" aria-labelledby="story-title" aria-describedby="story-copy">
+        <div id="story-stage-visual" class="story-stage-visual" aria-hidden="true">
+          <div class="story-stage-fallback" hidden><span>🌱</span><i>にいぞの まち</i><b>スーパー</b></div>
+        </div>
+        <div class="story-copy-panel">
+          <p id="story-stage-label" class="pixel-kicker">PROLOGUE · ものがたり</p>
+          <h2 id="story-title">たねちゃんと、そなえの準備</h2>
+          <p id="story-copy" class="story-copy" aria-live="polite"></p>
+          <div class="story-how-to">
+            <strong><span class="material-symbols-outlined" aria-hidden="true">sports_esports</span>このあとの遊び方</strong>
+            <ol>
+              <li>値札の「＋」で、買いたい品物をカゴに入れる</li>
+              <li>お財布と買い物メモを見ながら選ぶ</li>
+              <li>準備できたら「レジへ」。買い物を飛ばすこともできる</li>
+              <li>災害後の判定を見て、家でできる備えを知る</li>
+            </ol>
+          </div>
+          <div class="story-actions">
+            <button id="story-skip-button" class="story-skip-button" type="button">ストーリーをとばす</button>
+            <button id="story-start-button" class="pixel-button" type="button">スーパーへ出発 <span>▶</span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="event-overlay" class="game-overlay event-overlay" hidden>
+      <section class="event-panel pixel-window" role="dialog" aria-modal="true" aria-labelledby="event-title">
+        <div class="event-siren" aria-hidden="true">⚠</div>
+        <div id="event-stage-host" class="event-stage-host" aria-hidden="true"></div>
+        <p id="event-kicker" class="pixel-kicker">緊急地震速報</p>
+        <h2 id="event-title">地震発生！</h2>
+        <p id="event-copy" class="event-copy"></p>
+        <div id="event-choice-list" class="event-choice-list" hidden aria-label="災害時の行動を選ぶ"></div>
+        <ol id="survival-logs" class="survival-logs"></ol>
+        <section id="home-quest-panel" class="home-quest-panel" hidden aria-labelledby="home-quest-title">
+          <h3 id="home-quest-title"><span class="material-symbols-outlined" aria-hidden="true">home</span>おうちでもうひとつ</h3>
+          <p>これは点数に関係しない、家族のための次のミッションだよ。</p>
+          <ul id="home-quest-list"></ul>
+        </section>
+        <div id="event-actions" class="event-actions" hidden></div>
+      </section>
+    </div>
+
+    <footer class="game-footer">そなえのかご — あそびながら、そなえる力を。</footer>
+    <span id="game-status" class="visually-hidden" role="status" aria-live="polite"></span>
+  </body>
+</html>

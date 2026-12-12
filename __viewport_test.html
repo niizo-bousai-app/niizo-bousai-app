@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja">
+  <head><meta charset="utf-8"><title>Viewport test fixture</title></head>
+  <body>
+    <script>
+      localStorage.setItem("niizo-bousai-check-v1", JSON.stringify({
+        version: 1,
+        answers: ["yes", { adult: 2, child: 1, senior: 0, baby: 1 }, "yes", "apartment", "yes"],
+        currentQuestion: 4,
+        completed: true,
+        checked: {},
+        quantities: {}
+      }));
+      location.replace("/question/question.html");
+    </script>
+  </body>
+</html>

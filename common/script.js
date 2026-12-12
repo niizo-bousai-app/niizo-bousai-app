@@ -12,8 +12,11 @@ function updateResumeCard() {
   const isComplete = savedProgress.completed;
   const checkedCount = Object.values(savedProgress.checked).filter(Boolean).length;
   const detail = isComplete
-    ? `${checkedCount}\u9805\u76ee\u30c1\u30a7\u30c3\u30af\u6e08\u307f`
+    ? savedProgress.gameResult
+      ? `${checkedCount}\u9805\u76ee\u30c1\u30a7\u30c3\u30af\u6e08\u307f`
+      : "\u8cea\u554f\u5b8c\u4e86\u30fb\u6b21\u306b\u9032\u3080\u5185\u5bb9\u3092\u9078\u3079\u307e\u3059"
     : `\u8cea\u554f${Math.min(savedProgress.answers.length, savedProgress.currentQuestion)} / ${QUESTIONS.length}\u307e\u3067\u56de\u7b54\u6e08\u307f`;
+  resumeButton.textContent = isComplete && !savedProgress.gameResult ? "\u3064\u3065\u304d\u3092\u9078\u3076" : "\u7d9a\u304d\u304b\u3089";
   document.querySelector("#resume-detail").textContent = savedProgress.updatedAt
     ? `${detail} \u30fb ${new Date(savedProgress.updatedAt).toLocaleDateString("ja-JP")}\u306b\u4fdd\u5b58`
     : detail;
@@ -29,7 +32,9 @@ function startNewCheck() {
 
 function resumeProgress() {
   if (!savedProgress) return;
-  location.href = savedProgress.completed ? "result/result.html" : "question/question.html";
+  location.href = savedProgress.completed
+    ? savedProgress.gameResult ? "result/result.html" : "question/question.html"
+    : "question/question.html";
 }
 
 document.querySelector("#start-button").addEventListener("click", startNewCheck);

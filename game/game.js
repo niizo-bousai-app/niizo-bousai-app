@@ -1,0 +1,1146 @@
+const PRODUCT_LIST = [
+  { id: "water_2l", name: "水 2L×6本", spec: "1ケース / 合計12L", price: 505, category: "水・食料", color: "#56b9d1", kind: "bottle", litres: 12 },
+  { id: "water_500ml", name: "水 500mL×24本", spec: "1ケース / 合計12L", price: 1010, category: "水・食料", color: "#58c3e3", kind: "bottle", litres: 12 },
+  { id: "pack_rice", name: "パックご飯", spec: "5食パック", price: 730, category: "水・食料", color: "#efe2bc", kind: "box", trap: true, trapNote: "温めるには水・熱源が必要！" },
+  { id: "retort_curry", name: "レトルトカレー", spec: "1袋 / 1食分", price: 100, category: "水・食料", color: "#d67a42", kind: "pouch", meals: 1 },
+  { id: "canned_food", name: "缶詰 4缶セット", spec: "1セット / 4食分", price: 700, category: "水・食料", color: "#81ba64", kind: "can", meals: 4 },
+  { id: "cup_noodles", name: "カップ麺", spec: "1個 / 1食分", price: 130, category: "水・食料", color: "#ed9950", kind: "cup", trap: true, trapNote: "お湯が必要！食料判定には含まれない" },
+  { id: "bread_snack", name: "パン・お菓子", spec: "1袋 / 2食分の目安", price: 200, category: "水・食料", color: "#d2a65e", kind: "bread", meals: 2 },
+  { id: "portable_toilet", name: "携帯トイレ", spec: "1回分", price: 150, category: "生活・衛生", color: "#9bb6d0", kind: "pack" },
+  { id: "wet_wipes", name: "ウェットティッシュ", spec: "1パック", price: 160, category: "生活・衛生", color: "#75c4bb", kind: "pack" },
+  { id: "led_light", name: "LED懐中電灯", spec: "1本 / 電池別売", price: 1078, category: "明かり・電源", color: "#e5c958", kind: "light" },
+  { id: "batteries", name: "乾電池", spec: "1パック", price: 300, category: "明かり・電源", color: "#bd8c55", kind: "battery" },
+  { id: "mobile_battery", name: "モバイルバッテリー", spec: "1台", price: 3000, category: "明かり・電源", color: "#8197b8", kind: "battery" },
+  { id: "diapers", name: "紙おむつ", spec: "1パック", price: 1500, category: "家族・ペット", color: "#d9b2c1", kind: "pack" },
+  { id: "baby_milk", name: "液体ミルク", spec: "1本", price: 1300, category: "家族・ペット", color: "#e9c977", kind: "bottle" },
+  { id: "pet_food", name: "ペットフード", spec: "1パック", price: 1000, category: "家族・ペット", color: "#bd9b63", kind: "can" },
+  { id: "pet_sheets", name: "ペットシーツ", spec: "1パック", price: 900, category: "家族・ペット", color: "#a7bfd1", kind: "pack" },
+];
+
+const AISLES = [...new Set(PRODUCT_LIST.map((item) => item.category))];
+const TRAP_PRODUCT_IDS = new Set(["pack_rice", "cup_noodles"]);
+const MAX_PRODUCT_QUANTITY = 30;
+const INITIAL_PROGRESS = loadSavedProgress();
+let savedProgress = INITIAL_PROGRESS;
+const answers = savedProgress ? savedProgress.answers : [];
+const householdCounts = answers.length ? getHouseholdCounts(answers[1]) : { adult: 0, child: 0, senior: 0, baby: 0 };
+const householdSize = Object.values(householdCounts).reduce((sum, count) => sum + count, 0);
+const householdHasBaby = householdCounts.baby > 0;
+const householdHasPet = answers[2] === "yes";
+const householdApartment = answers[3] === "apartment";
+const budget = 2500
+  + householdSize * 1500
+  + (householdHasBaby ? 3000 : 0)
+  + (householdHasPet ? 1500 : 0)
+  + (householdApartment ? 500 : 0);
+const cart = Object.create(null);
+let soundEnabled = false;
+let audioContext = null;
+let toastTimeout = 0;
+let challengeStarted = false;
+let activeAisle = AISLES[0];
+const visitedAisles = new Set([AISLES[0]]);
+let survivalEvents = [];
+let currentSurvivalEvent = 0;
+const eventConsumed = { waterLitres: 0, products: Object.create(null) };
+let eventPenalty = 0;
+let eventHistory = [];
+
+const shopGrid = document.querySelector("#shop-grid");
+const gameStatus = document.querySelector("#game-status");
+const cartDrawerOverlay = document.querySelector("#cart-drawer-overlay");
+const skipModalOverlay = document.querySelector("#skip-modal-overlay");
+const eventOverlay = document.querySelector("#event-overlay");
+const storyOverlay = document.querySelector("#story-overlay");
+const storyStageVisual = document.querySelector("#story-stage-visual");
+const storyStageLabel = document.querySelector("#story-stage-label");
+const storyCopy = document.querySelector("#story-copy");
+const storyStageTag = document.querySelector("#game-stage-tag");
+const eventStageHost = document.querySelector("#event-stage-host");
+const THREE_MODULE_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+const prefersReducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+let storyScene = null;
+let storySceneLoad = null;
+let storySceneMode = "market";
+
+function createStoryDiorama(THREE) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#9bb7b5");
+  const camera = new THREE.OrthographicCamera(-7, 7, 4.2, -4.2, 0.1, 80);
+  camera.position.set(9, 10, 12);
+  camera.lookAt(0, 0.5, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setClearColor("#9bb7b5");
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.setAttribute("aria-hidden", "true");
+  renderer.domElement.setAttribute("role", "presentation");
+  renderer.domElement.style.imageRendering = "pixelated";
+  storyStageVisual.append(renderer.domElement);
+
+  const hemisphere = new THREE.HemisphereLight("#fff5d5", "#596257", 2.2);
+  scene.add(hemisphere);
+  const sunlight = new THREE.DirectionalLight("#fff0c1", 2.6);
+  sunlight.position.set(-5, 10, 7);
+  scene.add(sunlight);
+  const emergencyLight = new THREE.PointLight("#ff9a61", 0, 8);
+  emergencyLight.position.set(1, 2.8, -1.5);
+  scene.add(emergencyLight);
+
+  const material = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+  const materials = {
+    floor: material("#a88d66"),
+    floorAlt: material("#b69a70"),
+    wall: material("#819295"),
+    shelf: material("#5c493c"),
+    shelfEdge: material("#c8a265"),
+    green: material("#4e985d"),
+    leaf: material("#a7d765"),
+    cream: material("#f1e7c7"),
+    red: material("#d36d59"),
+    blue: material("#65a9bd"),
+    yellow: material("#e7bd51"),
+    skin: material("#efc28f"),
+    hair: material("#493a35"),
+    grayHair: material("#aeb6b0"),
+    clothes: [material("#698cba"), material("#c66f5c"), material("#7caa6b"), material("#d2a956"), material("#9476a8")],
+    pet: material("#d3a56a"),
+    bag: material("#dfb95d"),
+    careKit: material("#e6e9d8"),
+    babyBlanket: material("#a8c9db"),
+    dark: material("#344047"),
+  };
+  const addBox = (parent, x, y, z, width, height, depth, boxMaterial) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), boxMaterial);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  };
+
+  addBox(scene, 0, -0.22, 0, 11, 0.35, 10, materials.dark);
+  for (let x = -5; x < 5; x += 1) {
+    for (let z = -4.5; z < 5; z += 1) {
+      addBox(scene, x + 0.5, -0.02, z + 0.5, 0.96, 0.08, 0.96,
+        (Math.round(x + z) % 2 === 0) ? materials.floor : materials.floorAlt);
+    }
+  }
+  addBox(scene, 0, 1.25, -4.35, 9.2, 2.5, 0.3, materials.wall);
+  addBox(scene, 0, 2.05, -4.13, 3.1, 0.75, 0.18, materials.green);
+  addBox(scene, 0, 2.05, -4.01, 2.6, 0.12, 0.08, materials.cream);
+
+  for (const x of [-3.65, 3.65]) {
+    addBox(scene, x, 0.95, -0.35, 1.15, 1.9, 4.25, materials.shelf);
+    for (const y of [0.42, 1.12, 1.78]) {
+      addBox(scene, x, y, -0.35, 1.3, 0.12, 4.45, materials.shelfEdge);
+      for (let z = -1.85; z <= 1.25; z += 0.72) {
+        const colors = [materials.red, materials.yellow, materials.blue, materials.green];
+        const packageColor = colors[Math.abs(Math.round(z * 4 + x)) % colors.length];
+        addBox(scene, x + (x < 0 ? 0.13 : -0.13), y + 0.2, z, 0.34, 0.36, 0.38, packageColor);
+      }
+    }
+  }
+
+  const characters = new THREE.Group();
+  scene.add(characters);
+  const makePerson = (x, z, role, shirt, props = {}) => {
+    const person = new THREE.Group();
+    person.position.set(x, 0.12, z);
+    const scale = role === "child" ? 0.78 : role === "senior" ? 0.9 : role === "baby" ? 0.48 : 1;
+    person.scale.setScalar(scale);
+    characters.add(person);
+    if (role === "baby") {
+      addBox(person, 0, 0.48, 0, 0.62, 0.34, 0.42, materials.babyBlanket);
+      const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.25, 4, 3), materials.skin);
+      babyHead.position.set(0, 0.78, 0.08);
+      person.add(babyHead);
+      addBox(person, 0, 0.93, 0.03, 0.38, 0.1, 0.34, materials.cream);
+      return person;
+    }
+    addBox(person, 0, 0.58, 0, 0.54, 0.68, 0.34, shirt);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.5, 0.48), materials.skin);
+    head.position.set(0, 1.16, 0);
+    person.add(head);
+    addBox(person, 0, 1.38, -0.01, 0.56, 0.18, 0.5, role === "senior" ? materials.grayHair : materials.hair);
+    addBox(person, -0.16, 0.12, 0, 0.18, 0.35, 0.2, materials.dark);
+    addBox(person, 0.16, 0.12, 0, 0.18, 0.35, 0.2, materials.dark);
+    if (props.backpack) {
+      addBox(person, 0, 0.72, -0.27, 0.38, 0.48, 0.18, materials.bag);
+      addBox(person, 0, 0.72, -0.37, 0.2, 0.08, 0.04, materials.cream);
+    }
+    if (props.careKit) {
+      addBox(person, 0.32, 0.62, 0.02, 0.22, 0.2, 0.2, materials.careKit);
+      addBox(person, 0.32, 0.62, 0.14, 0.05, 0.16, 0.03, materials.red);
+      addBox(person, 0.32, 0.62, 0.14, 0.15, 0.05, 0.03, materials.red);
+    }
+    if (role === "senior") {
+      addBox(person, 0.34, 0.45, 0.12, 0.05, 0.78, 0.05, materials.yellow);
+      addBox(person, 0.34, 0.84, 0.12, 0.18, 0.05, 0.05, materials.yellow);
+    }
+    return person;
+  };
+  const seedling = new THREE.Group();
+  seedling.position.set(0, 0.12, 1.25);
+  characters.add(seedling);
+  addBox(seedling, 0, 0.55, 0, 0.55, 0.68, 0.38, materials.green);
+  const seedHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 4, 3), materials.skin);
+  seedHead.position.set(0, 1.15, 0);
+  seedling.add(seedHead);
+  addBox(seedling, 0, 1.38, -0.02, 0.62, 0.16, 0.48, materials.hair);
+  const leafLeft = new THREE.Mesh(new THREE.SphereGeometry(0.18, 4, 3), materials.leaf);
+  leafLeft.position.set(-0.2, 1.55, 0);
+  leafLeft.scale.set(1.2, 0.5, 0.45);
+  seedling.add(leafLeft);
+  const leafRight = leafLeft.clone();
+  leafRight.position.x = 0.2;
+  seedling.add(leafRight);
+  const partyRoles = getHouseholdPartyRoles();
+  const visibleMembers = partyRoles.length;
+  for (let index = 0; index < visibleMembers; index += 1) {
+    const x = (index - (visibleMembers - 1) / 2) * 0.72;
+    makePerson(x, 2.8 + (index % 2) * 0.18, partyRoles[index], materials.clothes[index], {
+      backpack: answers[0] === "yes" && index === 0,
+      careKit: answers[4] === "yes" && index === 0,
+    });
+  }
+  if (answers[0] !== "yes" || partyRoles.every((role) => role === "baby")) {
+    addBox(scene, -2.35, 0.25, 2.45, 0.42, 0.5, 0.22, materials.bag);
+    addBox(scene, -2.35, 0.53, 2.45, 0.18, 0.08, 0.05, materials.cream);
+  }
+  if (answers[4] === "yes") {
+    addBox(scene, 0, 0.18, 3.75, 0.42, 0.3, 0.25, materials.careKit);
+    addBox(scene, 0, 0.18, 3.9, 0.06, 0.2, 0.04, materials.red);
+    addBox(scene, 0, 0.18, 3.9, 0.18, 0.06, 0.04, materials.red);
+  }
+  if (householdHasPet) {
+    const pet = new THREE.Group();
+    pet.position.set(2.15, 0.12, 2.75);
+    characters.add(pet);
+    addBox(pet, 0, 0.25, 0, 0.64, 0.38, 0.42, materials.pet);
+    addBox(pet, 0.22, 0.57, 0.1, 0.36, 0.32, 0.34, materials.pet);
+    addBox(pet, 0.25, 0.69, 0.25, 0.08, 0.08, 0.05, materials.dark);
+  }
+
+  let mode = "market";
+  const resize = () => {
+    const bounds = storyStageVisual.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const aspect = bounds.width / bounds.height;
+    const halfHeight = 4.2;
+    camera.left = -halfHeight * aspect;
+    camera.right = halfHeight * aspect;
+    camera.top = halfHeight;
+    camera.bottom = -halfHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(Math.round(bounds.width), Math.round(bounds.height), false);
+    renderer.render(scene, camera);
+  };
+  const renderFrame = (time = 0) => {
+    const seconds = time / 1000;
+    if (!prefersReducedMotion) {
+      seedling.position.y = 0.12 + Math.sin(seconds * 2.4) * 0.06;
+      if (mode === "quake") {
+        camera.position.x = 9 + Math.sin(seconds * 28) * 0.1;
+        camera.position.z = 12 + Math.cos(seconds * 31) * 0.1;
+        emergencyLight.intensity = 0.35 + (Math.sin(seconds * 17) > 0.4 ? 1.6 : 0);
+      } else {
+        camera.position.x = 9 + Math.sin(seconds * 0.45) * 0.12;
+        camera.position.z = 12;
+        emergencyLight.intensity = 0;
+      }
+      camera.lookAt(0, 0.5, 0);
+    }
+    renderer.render(scene, camera);
+  };
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
+  if (observer) observer.observe(storyStageVisual);
+  else window.addEventListener("resize", resize);
+  resize();
+
+  return {
+    setMode(nextMode) {
+      mode = nextMode;
+      const isQuake = nextMode === "quake";
+      scene.background.set(isQuake ? "#222d3b" : "#9bb7b5");
+      sunlight.intensity = isQuake ? 0.45 : 2.6;
+      hemisphere.intensity = isQuake ? 0.55 : 2.2;
+      if (prefersReducedMotion) renderFrame();
+      else renderer.setAnimationLoop(renderFrame);
+    },
+    pause() {
+      renderer.setAnimationLoop(null);
+      renderFrame();
+    },
+    dispose() {
+      renderer.setAnimationLoop(null);
+      if (observer) observer.disconnect();
+      else window.removeEventListener("resize", resize);
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}
+
+function loadStoryScene() {
+  if (storySceneLoad) return storySceneLoad;
+  storySceneLoad = import(THREE_MODULE_URL)
+    .then((THREE) => {
+      storyScene = createStoryDiorama(THREE);
+      storyScene.setMode(storySceneMode);
+      storyStageVisual.querySelector(".story-stage-fallback").hidden = true;
+      if (storySceneMode === "market" && storyOverlay.hidden) storyScene.pause();
+    })
+    .catch((error) => {
+      const fallback = storyStageVisual.querySelector(".story-stage-fallback");
+      fallback.hidden = false;
+      storyStageLabel.textContent = "PROLOGUE · テキストストーリー";
+      console.warn("Three.jsのストーリー演出を読み込めません。テキスト表示で続行します。", error);
+    });
+  return storySceneLoad;
+}
+
+function setStorySceneMode(mode) {
+  storySceneMode = mode;
+  if (storyScene) storyScene.setMode(mode);
+}
+
+function getFamilyStoryLabel() {
+  return Object.entries(householdCounts)
+    .filter(([, count]) => count > 0)
+    .map(([type, count]) => `${HOUSEHOLD_TYPES.find((entry) => entry.id === type).label}${count}人`)
+    .join("・");
+}
+
+function getHouseholdPartyRoles() {
+  const roleCounts = [
+    ["adult", householdCounts.adult],
+    ["child", householdCounts.child],
+    ["senior", householdCounts.senior],
+    ["baby", householdCounts.baby],
+  ];
+  const roles = roleCounts.filter(([, count]) => count > 0).map(([role]) => role);
+  while (roles.length < Math.min(householdSize, 5)) {
+    const remaining = roleCounts
+      .map(([role, count]) => ({ role, remaining: count - roles.filter((member) => member === role).length }))
+      .filter((entry) => entry.remaining > 0)
+      .sort((left, right) => right.remaining - left.remaining);
+    if (!remaining.length) break;
+    roles.push(remaining[0].role);
+  }
+  return roles;
+}
+
+function getShoppingMissions() {
+  const missions = [
+    { title: "水の売り場へ", hint: "飲み水をさがそう", products: ["water_2l", "water_500ml"] },
+    { title: "すぐ食べられる食料", hint: "火やお湯を使わないものも", products: ["retort_curry", "canned_food", "bread_snack"] },
+    { title: "停電にそなえる", hint: "明かりと予備電池", products: ["led_light", "batteries"], requireAll: true },
+    { title: "水が使えないとき", hint: "衛生用品をさがそう", products: ["wet_wipes"] },
+  ];
+  if (householdApartment) missions.push({ title: "マンションのトイレ", hint: "携帯トイレをさがそう", products: ["portable_toilet"] });
+  if (householdHasBaby) missions.push({ title: "赤ちゃんのそなえ", hint: "おむつと液体ミルク", products: ["diapers", "baby_milk"], requireAll: true });
+  if (householdHasPet) missions.push({ title: "ペットといっしょに", hint: "ごはんとトイレ用品", products: ["pet_food", "pet_sheets"], requireAll: true });
+  return missions;
+}
+
+function getPersonalizedStory() {
+  const story = [`${getFamilyStoryLabel()}で、にいぞスーパーへ。`];
+  story.push(answers[0] === "yes"
+    ? "おうちには防災リュックがあるね。中身のことも思い出してみよう。"
+    : "防災リュックはこれから。まずは家族のための備えを探そう。");
+  story.push(householdHasPet
+    ? "大切なペットのごはんやトイレ用品も忘れずに。"
+    : "たねちゃんと、みんなに必要なものを見つけよう。");
+  story.push(householdApartment
+    ? "マンションの断水にそなえて、トイレの備えも気になるね。"
+    : "おうちで過ごすときの停電や衛生用品も考えてみよう。");
+  if (answers[4] === "yes") story.push("薬やケア用品は、使う人ごとにおうちで確認しよう。");
+  return story.join(" ");
+}
+
+function getPersonalizedTip() {
+  if (answers[4] === "yes") return "薬やケア用品は、買い物のあとに使う人ごとに確認しよう。";
+  if (householdHasBaby) return "赤ちゃんのミルクとおむつも、家族の大事なそなえだよ。";
+  if (householdHasPet) return "ペットのごはんとトイレ用品もいっしょに考えよう。";
+  if (householdApartment) return "マンションでは、断水時のトイレも忘れずにね。";
+  if (answers[0] === "no") return "防災リュックの準備も、買い物のあとに考えてみよう。";
+  return "家族みんなに必要なものを、ひとつずつ見つけよう。";
+}
+
+function openStory() {
+  storyCopy.textContent = getPersonalizedStory();
+  storyOverlay.hidden = false;
+  document.body.classList.add("story-open");
+  loadStoryScene();
+  document.querySelector("#story-start-button").focus();
+}
+
+function closeStory() {
+  storyOverlay.hidden = true;
+  document.body.classList.remove("story-open");
+  storyStageTag.innerHTML = '<span class="pixel-dot"></span>STAGE 02 / 04 · かいもの';
+  document.querySelector("#guide-message").textContent = `こんにちは！${getPersonalizedTip()} 値札の「＋」でカゴに入るよ！`;
+  if (storyScene) storyScene.pause();
+  document.querySelector('#shop-grid [data-change-quantity="1"]')?.focus();
+}
+
+function renderMissions() {
+  const missionList = document.querySelector("#mission-list");
+  if (!missionList) return;
+  const missions = getShoppingMissions();
+  const collected = missions.filter((mission) => mission.requireAll
+    ? mission.products.every((id) => getCartQuantity(id) > 0)
+    : mission.products.some((id) => getCartQuantity(id) > 0)).length;
+  document.querySelector("#mission-progress").textContent = `${collected} / ${missions.length}`;
+  missionList.innerHTML = missions.map((mission) => {
+    const found = mission.requireAll
+      ? mission.products.every((id) => getCartQuantity(id) > 0)
+      : mission.products.some((id) => getCartQuantity(id) > 0);
+    return `<li class="mission-item${found ? " is-collected" : ""}">
+      <span class="mission-marker" aria-hidden="true">${found ? "✓" : "＋"}</span>
+      <span class="mission-copy"><strong>${mission.title}</strong><small>${mission.hint}</small></span>
+      <span class="mission-state">${found ? "カゴに入った" : "さがそう"}</span>
+    </li>`;
+  }).join("");
+  for (const item of PRODUCT_LIST) {
+    const card = document.querySelector(`[data-product-card="${item.id}"]`);
+    const tag = card?.querySelector(".quest-product-tag");
+    if (!card || !tag) continue;
+    const activeMission = missions.some((mission) => {
+      const completed = mission.requireAll
+        ? mission.products.every((id) => getCartQuantity(id) > 0)
+        : mission.products.some((id) => getCartQuantity(id) > 0);
+      return !completed && mission.products.includes(item.id);
+    });
+    card.classList.toggle("is-quest-target", activeMission);
+    tag.hidden = !activeMission;
+  }
+}
+
+function isGameReady(progress) {
+  return Boolean(progress
+    && progress.completed === true
+    && Array.isArray(progress.answers)
+    && progress.answers.length === QUESTIONS.length
+    && isValidHouseholdCounts(getHouseholdCounts(progress.answers[1])));
+}
+
+function formatYen(value) {
+  return `¥${Math.max(0, Math.round(value)).toLocaleString("ja-JP")}`;
+}
+
+function getCartQuantity(id) {
+  return cart[id] || 0;
+}
+
+function getCartTotal() {
+  return PRODUCT_LIST.reduce((total, item) => total + item.price * getCartQuantity(item.id), 0);
+}
+
+function getCartCount() {
+  return PRODUCT_LIST.reduce((total, item) => total + getCartQuantity(item.id), 0);
+}
+
+function spriteFor(item) {
+  const color = item.color;
+  const drawings = {
+    bottle: `<rect x="13" y="3" width="6" height="4" fill="#e1d79c"/><rect x="11" y="7" width="10" height="4" fill="${color}"/><rect x="9" y="10" width="14" height="18" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="11" y="16" width="10" height="6" fill="#f3edcf"/><rect x="13" y="18" width="6" height="2" fill="#73b9ca"/>`,
+    box: `<rect x="7" y="8" width="18" height="18" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="9" y="4" width="14" height="5" fill="#d2bd84" stroke="#26364a" stroke-width="2"/><rect x="10" y="13" width="12" height="7" fill="#fff3d4"/><rect x="13" y="15" width="6" height="3" fill="#d78a4f"/>`,
+    pouch: `<path d="M10 5h12l-1 4 3 18H8l3-18z" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="12" y="13" width="8" height="7" fill="#ffe4a0"/><rect x="14" y="15" width="4" height="3" fill="#99503a"/>`,
+    can: `<rect x="7" y="8" width="18" height="18" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="8" y="5" width="16" height="4" fill="#d7dbe0" stroke="#26364a" stroke-width="2"/><rect x="10" y="13" width="12" height="8" fill="#f6e5bb"/><rect x="14" y="15" width="4" height="4" fill="#a55642"/>`,
+    cup: `<path d="M9 8h14l-2 19H11z" fill="${color}" stroke="#26364a" stroke-width="2"/><path d="M7 7h18l-2 4H9z" fill="#f0d969" stroke="#26364a" stroke-width="2"/><rect x="13" y="15" width="6" height="3" fill="#fff0ca"/>`,
+    bread: `<rect x="7" y="13" width="18" height="13" fill="${color}" stroke="#26364a" stroke-width="2"/><path d="M8 13c0-6 4-9 8-7 4-3 9 1 9 7z" fill="#e5c67f" stroke="#26364a" stroke-width="2"/><rect x="13" y="16" width="6" height="5" fill="#f2dfa9"/>`,
+    pack: `<rect x="7" y="7" width="18" height="20" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="10" y="11" width="12" height="3" fill="#f3edcf"/><rect x="10" y="17" width="12" height="2" fill="#e4d8b8"/><rect x="10" y="21" width="8" height="2" fill="#e4d8b8"/>`,
+    light: `<rect x="12" y="6" width="8" height="7" fill="#f5e789" stroke="#26364a" stroke-width="2"/><rect x="13" y="13" width="6" height="13" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="12" y="25" width="8" height="4" fill="#d9e2dd"/><rect x="14" y="17" width="4" height="5" fill="#fff4b1"/>`,
+    battery: `<rect x="8" y="9" width="7" height="18" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="18" y="9" width="7" height="18" fill="${color}" stroke="#26364a" stroke-width="2"/><rect x="10" y="6" width="3" height="3" fill="#d6dbe2"/><rect x="20" y="6" width="3" height="3" fill="#d6dbe2"/><rect x="10" y="14" width="3" height="7" fill="#f7e28e"/><rect x="20" y="14" width="3" height="7" fill="#f7e28e"/>`,
+  };
+  return `<svg viewBox="0 0 32 32" role="img" aria-label="${item.name}" shape-rendering="crispEdges"><rect x="4" y="27" width="24" height="2" fill="#111a2b" opacity=".55"/>${drawings[item.kind] || drawings.pack}</svg>`;
+}
+
+function renderShop() {
+  const aisleNumber = AISLES.indexOf(activeAisle) + 1;
+  document.querySelector("#shop-title").textContent = activeAisle;
+  document.querySelector("#active-aisle-kicker").textContent = `売り場 ${aisleNumber} / ${AISLES.length}`;
+  document.querySelector("#scene-aisle-name").textContent = activeAisle;
+  document.querySelector("#scene-player").style.left = `${20 + (aisleNumber - 1) * 20}%`;
+  shopGrid.innerHTML = `
+    <section class="shop-category" aria-label="${activeAisle}">
+      <h2 class="category-label"><span class="pixel-dot"></span>${activeAisle}</h2>
+      <div class="category-products">
+        ${PRODUCT_LIST.filter((item) => item.category === activeAisle).map((item) => `
+          <article class="product-card${item.trap ? " is-trap" : ""}" data-product-card="${item.id}">
+            <span class="quest-product-tag" hidden>ミッション</span>
+            <div class="product-art">${spriteFor(item)}</div>
+            <h3 class="product-name">${item.name}</h3>
+            <p class="product-spec">${item.spec}</p>
+            ${item.trap ? `<p class="trap-note">⚠ ${item.trapNote}</p>` : '<p class="trap-note" aria-hidden="true">&nbsp;</p>'}
+            <div class="price-rail" aria-label="${item.name} 税込${item.price}円 ${item.spec}">
+              <div class="price-rail-top"><strong class="price-amount">${formatYen(item.price)}</strong><span class="price-tax">税込 / 1点</span></div>
+              <span class="price-spec">${item.spec}</span>
+              <div class="product-quantity">
+                <button class="quantity-button" type="button" data-change-quantity="-1" data-product-id="${item.id}" aria-label="${item.name}を1点へらす" ${getCartQuantity(item.id) === 0 ? "disabled" : ""}>−</button>
+                <span class="quantity-value" data-product-quantity="${item.id}" aria-live="polite">${getCartQuantity(item.id)}</span>
+                <button class="quantity-button" type="button" data-change-quantity="1" data-product-id="${item.id}" aria-label="${item.name}を1点ふやす">＋</button>
+              </div>
+            </div>
+          </article>
+        `).join("")}
+      </div>
+    </section>
+  `;
+  renderAisles();
+}
+
+function renderAisles() {
+  const host = document.querySelector("#aisle-buttons");
+  if (!host) return;
+  host.innerHTML = AISLES.map((aisle, index) => {
+    const visited = visitedAisles.has(aisle);
+    const current = aisle === activeAisle;
+    return `<button class="aisle-button${visited ? " is-visited" : ""}" type="button" data-aisle="${aisle}" aria-current="${current ? "location" : "false"}" ${challengeStarted ? "disabled" : ""}>
+      ${current ? "▶ " : visited ? "✓ " : "　"}${aisle}<small>${current ? "いまここ" : visited ? "見たよ" : "売り場へ移動"}</small>
+    </button>`;
+  }).join("");
+  document.querySelector("#aisle-progress").textContent = `${visitedAisles.size} / ${AISLES.length} 売り場を見た`;
+}
+
+function moveToAisle(aisle) {
+  if (challengeStarted || !AISLES.includes(aisle)) return;
+  activeAisle = aisle;
+  visitedAisles.add(aisle);
+  renderShop();
+  updateCart();
+  const currentMission = getShoppingMissions().find((mission) => mission.products.some((id) =>
+    PRODUCT_LIST.find((product) => product.id === id)?.category === aisle));
+  document.querySelector("#guide-message").textContent = `${aisle}の売り場に来たよ。${currentMission ? `${currentMission.title}：${currentMission.hint}。` : ""}値札を見て選ぼう！`;
+  document.querySelector("#aisle-buttons [aria-current='location']")?.focus();
+}
+
+function renderCartList(target) {
+  const selected = PRODUCT_LIST.filter((item) => getCartQuantity(item.id) > 0);
+  if (!selected.length) {
+    target.innerHTML = '<p class="empty-cart">カゴはまだ空っぽだよ</p>';
+    return;
+  }
+  target.innerHTML = selected.map((item) => `
+    <div class="cart-line">
+      <span class="cart-line-name">${item.name}</span>
+      <strong class="cart-line-price">${formatYen(item.price * getCartQuantity(item.id))}</strong>
+      <div class="cart-line-controls">
+        <button type="button" data-change-quantity="-1" data-product-id="${item.id}" aria-label="${item.name}を1点へらす">−</button>
+        <span>${getCartQuantity(item.id)}</span>
+        <button type="button" data-change-quantity="1" data-product-id="${item.id}" aria-label="${item.name}を1点ふやす" ${getCartQuantity(item.id) >= MAX_PRODUCT_QUANTITY || getCartTotal() + item.price > budget ? "disabled" : ""}>＋</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function updateWallet() {
+  const spent = getCartTotal();
+  const remaining = Math.max(0, budget - spent);
+  document.querySelectorAll("[data-wallet-total]").forEach((node) => { node.textContent = formatYen(budget); });
+  document.querySelectorAll("[data-wallet-spent]").forEach((node) => { node.textContent = formatYen(spent); });
+  document.querySelectorAll("[data-wallet-remaining]").forEach((node) => { node.textContent = formatYen(remaining); });
+  document.querySelectorAll("[data-wallet-progress]").forEach((node) => { node.style.width = `${Math.min(100, (spent / budget) * 100)}%`; });
+  const note = document.querySelector("#family-budget-note");
+  if (note) {
+    const householdParts = Object.entries(householdCounts)
+      .filter(([, count]) => count > 0)
+      .map(([type, count]) => `${HOUSEHOLD_TYPES.find((entry) => entry.id === type).label}${count}人`);
+    const extras = [
+      householdHasBaby && "赤ちゃん +3,000円",
+      householdHasPet && "ペット +1,500円",
+      householdApartment && "集合住宅 +500円",
+    ].filter(Boolean);
+    note.textContent = `${householdParts.join("・")} / 基本2,500円 + 人数×1,500円${extras.length ? ` + ${extras.join(" + ")}` : ""}`;
+  }
+}
+
+function updateCart() {
+  const total = getCartTotal();
+  const count = getCartCount();
+  renderCartList(document.querySelector("#cart-list"));
+  renderCartList(document.querySelector("#drawer-cart-list"));
+  document.querySelector("#cart-total").textContent = formatYen(total);
+  document.querySelector("#drawer-cart-total").textContent = formatYen(total);
+  document.querySelector("#cart-count").textContent = count;
+  document.querySelector("#mobile-cart-count").textContent = count;
+  document.querySelector("#mobile-cart-total").textContent = formatYen(total);
+  updateWallet();
+  for (const item of PRODUCT_LIST) {
+    const quantity = getCartQuantity(item.id);
+    const quantityLabel = document.querySelector(`[data-product-quantity="${item.id}"]`);
+    if (quantityLabel) quantityLabel.textContent = quantity;
+    const card = document.querySelector(`[data-product-card="${item.id}"]`);
+    const minus = card?.querySelector('[data-change-quantity="-1"]');
+    const plus = card?.querySelector('[data-change-quantity="1"]');
+    if (minus) minus.disabled = quantity === 0;
+    if (plus) plus.disabled = quantity >= MAX_PRODUCT_QUANTITY || total + item.price > budget;
+  }
+  renderMissions();
+}
+
+function showToast(message) {
+  let toast = document.querySelector(".game-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.className = "game-toast";
+    toast.setAttribute("role", "status");
+    document.body.append(toast);
+  }
+  toast.textContent = message;
+  gameStatus.textContent = message;
+  window.clearTimeout(toastTimeout);
+  toastTimeout = window.setTimeout(() => toast.remove(), 2200);
+}
+
+function animateIntoBasket(productId, source) {
+  const target = window.innerWidth >= 1024
+    ? document.querySelector(".cart-card")
+    : document.querySelector("#open-cart-button");
+  if (!source || !target) return;
+  const start = source.getBoundingClientRect();
+  const end = target.getBoundingClientRect();
+  const sprite = document.createElement("span");
+  sprite.className = "fly-item";
+  sprite.innerHTML = spriteFor(PRODUCT_LIST.find((item) => item.id === productId));
+  sprite.style.left = `${start.left + start.width / 2 - 18}px`;
+  sprite.style.top = `${start.top + start.height / 2 - 18}px`;
+  sprite.style.setProperty("--fly-x", `${end.left + end.width / 2 - start.left - start.width / 2}px`);
+  document.body.append(sprite);
+  window.setTimeout(() => sprite.remove(), 650);
+}
+
+function changeQuantity(productId, delta, source) {
+  const item = PRODUCT_LIST.find((product) => product.id === productId);
+  if (!item) return;
+  const quantity = getCartQuantity(productId);
+  if (delta > 0 && quantity >= MAX_PRODUCT_QUANTITY) {
+    showToast("この商品の上限は30点です。");
+    return;
+  }
+  if (delta > 0 && getCartTotal() + item.price > budget) {
+    showToast("おさいふが足りないよ！ 予算内でえらぼう。");
+    sfx("deny");
+    return;
+  }
+  cart[productId] = Math.max(0, quantity + delta);
+  if (cart[productId] === 0) delete cart[productId];
+  if (delta > 0) {
+    animateIntoBasket(productId, source);
+    sfx("coin");
+    if (TRAP_PRODUCT_IDS.has(productId)) {
+      document.querySelector("#guide-message").textContent = `それは温めるための水や熱源が必要だよ。災害時に使えるかな？ ${getPersonalizedTip()}`;
+    } else {
+      const itemTip = productStoryTip(productId);
+      document.querySelector("#guide-message").textContent = `${item.name}をカゴにいれたよ！ 合計は ${formatYen(getCartTotal())} だね。 ${itemTip || getPersonalizedTip()}`;
+    }
+  }
+  updateCart();
+}
+
+function productStoryTip(productId) {
+  if (householdApartment && productId === "portable_toilet") return "マンションの断水時にも役立つよ。";
+  if (householdHasBaby && ["diapers", "baby_milk"].includes(productId)) return "赤ちゃんのいつものケアを考えた選択だね。";
+  if (householdHasPet && ["pet_food", "pet_sheets"].includes(productId)) return "ペットといっしょに避難する準備にもなるね。";
+  if (answers[4] === "yes" && ["wet_wipes", "mobile_battery"].includes(productId)) return "薬やケア用品は、おうちで必要な人ごとに確認しよう。";
+  if (["water_2l", "water_500ml"].includes(productId)) return `${householdSize}人の家族で使う水を考えてみよう。`;
+  return "";
+}
+
+function openCartDrawer() {
+  cartDrawerOverlay.hidden = false;
+  document.querySelector("[data-close-drawer]").focus();
+}
+
+function closeCartDrawer() {
+  cartDrawerOverlay.hidden = true;
+  document.querySelector("#open-cart-button").focus();
+}
+
+function openSkipModal() {
+  cartDrawerOverlay.hidden = true;
+  skipModalOverlay.hidden = false;
+  document.querySelector("#confirm-skip-button").focus();
+}
+
+function closeSkipModal() {
+  skipModalOverlay.hidden = true;
+  document.querySelectorAll(".skip-button").forEach((button) => button.focus());
+}
+
+function sfx(kind) {
+  if (!soundEnabled) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    showToast("このブラウザーでは効果音を再生できません。");
+    return;
+  }
+  try {
+    audioContext = audioContext || new AudioContextClass();
+    const notes = kind === "alarm" ? [880, 660, 880, 660] : kind === "deny" ? [180, 130] : [660, 880];
+    const start = audioContext.currentTime;
+    notes.forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(frequency, start + index * .09);
+      gain.gain.setValueAtTime(.035, start + index * .09);
+      gain.gain.exponentialRampToValueAtTime(.001, start + index * .09 + .075);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(start + index * .09);
+      oscillator.stop(start + index * .09 + .08);
+    });
+  } catch {
+    showToast("効果音を再生できませんでした。");
+  }
+}
+
+function getInventory() {
+  const quantity = (id) => Math.max(0, getCartQuantity(id) - (eventConsumed.products[id] || 0));
+  const waterLitres = quantity("water_2l") * 12 + quantity("water_500ml") * 12 + (challengeStarted && wasSkipped ? 3 : 0) - eventConsumed.waterLitres;
+  const readyMeals = quantity("retort_curry") + quantity("canned_food") * 4 + quantity("bread_snack") * 2 + (challengeStarted && wasSkipped ? 2 : 0);
+  return {
+    waterLitres: Math.max(0, waterLitres),
+    readyMeals: Math.max(0, readyMeals),
+    toilet: quantity("portable_toilet"),
+    wipes: quantity("wet_wipes"),
+    light: quantity("led_light"),
+    batteries: quantity("batteries"),
+    diapers: quantity("diapers"),
+    milk: quantity("baby_milk"),
+    petFood: quantity("pet_food"),
+    petSheets: quantity("pet_sheets"),
+  };
+}
+
+let wasSkipped = false;
+
+function evaluateChallenge() {
+  const inventory = getInventory();
+  const waterRequired = householdSize * 9;
+  const mealsRequired = householdSize * 9;
+  const checks = [
+    {
+      key: "water",
+      title: "飲料水",
+      passed: inventory.waterLitres >= waterRequired,
+      ratio: waterRequired ? Math.min(1, inventory.waterLitres / waterRequired) : 1,
+      shortages: ["飲料水"],
+      reason: `3日分には ${waterRequired}L 必要なのに、${inventory.waterLitres}L しかなかった。`,
+    },
+    {
+      key: "food",
+      title: "調理不要の食料",
+      passed: inventory.readyMeals >= mealsRequired,
+      ratio: mealsRequired ? Math.min(1, inventory.readyMeals / mealsRequired) : 1,
+      shortages: ["主食（ご飯・パンなど）", "おかず（缶詰・レトルトなど）"],
+      reason: `水やお湯を使わず食べられるものが ${mealsRequired}食 必要なのに、${inventory.readyMeals}食分だった。`,
+    },
+    {
+      key: "toilet",
+      title: "携帯トイレ",
+      passed: !householdApartment || inventory.toilet >= 3,
+      ratio: !householdApartment ? 1 : Math.min(1, inventory.toilet / 3),
+      shortages: householdApartment && inventory.toilet < 3 ? ["携帯トイレ（凝固剤・処理袋）"] : [],
+      reason: `マンションでは携帯トイレが3個必要なのに、${inventory.toilet}個だった。`,
+    },
+    {
+      key: "baby",
+      title: "赤ちゃん用品",
+      passed: !householdHasBaby || (inventory.diapers > 0 && inventory.milk > 0),
+      ratio: !householdHasBaby ? 1 : ((inventory.diapers > 0 ? 5 : 0) + (inventory.milk > 0 ? 5 : 0)) / 10,
+      shortages: householdHasBaby
+        ? [...(inventory.diapers === 0 ? ["紙おむつ"] : []), ...(inventory.milk === 0 ? ["粉ミルク・液体ミルク"] : [])]
+        : [],
+      reason: "赤ちゃんに必要なおむつと液体ミルクのどちらかが足りなかった。",
+    },
+    {
+      key: "pet",
+      title: "ペット用品",
+      passed: !householdHasPet || (inventory.petFood > 0 && inventory.petSheets > 0),
+      ratio: !householdHasPet ? 1 : ((inventory.petFood > 0 ? 5 : 0) + (inventory.petSheets > 0 ? 5 : 0)) / 10,
+      shortages: householdHasPet
+        ? [...(inventory.petFood === 0 ? ["ペットフード"] : []), ...(inventory.petSheets === 0 ? ["ペットシーツ・トイレ用品"] : [])]
+        : [],
+      reason: "ペットフードとトイレ用品のどちらかが足りなかった。",
+    },
+    {
+      key: "light",
+      title: "明かりと乾電池",
+      passed: inventory.light > 0 && inventory.batteries > 0,
+      ratio: ((inventory.light > 0 ? 5 : 0) + (inventory.batteries > 0 ? 5 : 0)) / 10,
+      shortages: [...(inventory.light === 0 ? ["懐中電灯"] : []), ...(inventory.batteries === 0 ? ["予備電池"] : [])],
+      reason: "停電の夜を照らす懐中電灯と、使うための乾電池がそろっていなかった。",
+    },
+    {
+      key: "wipes",
+      title: "ウェットティッシュ・体拭き",
+      passed: inventory.wipes > 0,
+      ratio: inventory.wipes > 0 ? 1 : 0,
+      shortages: inventory.wipes === 0 ? ["ウェットティッシュ"] : [],
+      reason: "水が使えないときに体をふくウェットティッシュがなかった。",
+    },
+  ];
+  const survivalScore = Math.round(checks.reduce((sum, check) => sum + check.ratio * 10, 0));
+  const waterReserve = waterRequired ? Math.max(0, inventory.waterLitres - waterRequired) / waterRequired : 0;
+  const foodReserve = mealsRequired ? Math.max(0, inventory.readyMeals - mealsRequired) / mealsRequired : 0;
+  const reserveScore = Math.min(10, Math.floor(waterReserve * 10)) + Math.min(10, Math.floor(foodReserve * 10));
+  const remaining = Math.max(0, budget - getCartTotal());
+  const distinctUseful = PRODUCT_LIST.filter((item) => getCartQuantity(item.id) > 0 && !TRAP_PRODUCT_IDS.has(item.id)).length;
+  const shoppingScore = wasSkipped ? 0
+    : (remaining >= Math.ceil(budget * .1) ? 4 : 0)
+      + (PRODUCT_LIST.every((item) => !TRAP_PRODUCT_IDS.has(item.id) || getCartQuantity(item.id) === 0) ? 3 : 0)
+      + (distinctUseful >= 4 ? 3 : 0);
+  const score = Math.max(0, Math.min(100, survivalScore + reserveScore + shoppingScore - eventPenalty));
+  const failures = checks.filter((check) => !check.passed);
+  const shortageSupplyNames = [...new Set(failures.flatMap((check) => check.shortages))];
+  return {
+    inventory,
+    checks,
+    failures,
+    score,
+    breakdown: { survival: survivalScore, reserve: reserveScore, shopping: shoppingScore, eventPenalty },
+    shortageSupplyNames,
+    firstFailure: failures[0] || null,
+  };
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+function getSurvivalEvents() {
+  const events = [{
+    day: "1日目",
+    title: "停電！夜の明かりをどうする？",
+    description: "暗い店内を抜けて、安全な場所へ移動しよう。選んだ備えは在庫から消費されるよ。",
+    options: [
+      { label: "懐中電灯と乾電池を使う", detail: "乾電池を1パック消費", requires: ["led_light", "batteries"], consumption: { productId: "batteries", quantity: 1 } },
+      { label: "モバイルバッテリーでスマホを照らす", detail: "モバイルバッテリーを1台消費", requires: ["mobile_battery"], consumption: { productId: "mobile_battery", quantity: 1 } },
+    ],
+  }];
+  const secondDay = {
+    day: "2日目",
+    title: householdApartment ? "断水！トイレをどうする？" : "断水！衛生をどう保つ？",
+    description: householdApartment
+      ? "水が止まり、マンションのトイレが使えない。家にあるものを選ぼう。"
+      : "水が使えない時間が続く。からだを清潔にする方法を選ぼう。",
+    options: householdApartment
+      ? [
+          { label: "携帯トイレを1回分使う", detail: "携帯トイレを1個消費", requires: ["portable_toilet"], consumption: { productId: "portable_toilet", quantity: 1 } },
+          { label: "ウェットティッシュで衛生を保つ", detail: "ウェットティッシュを1パック消費", requires: ["wet_wipes"], consumption: { productId: "wet_wipes", quantity: 1 } },
+        ]
+      : [
+          { label: "飲み水を1人1L使う", detail: `飲料水を${householdSize}L消費`, waterLitres: householdSize },
+          { label: "ウェットティッシュを使う", detail: "ウェットティッシュを1パック消費", requires: ["wet_wipes"], consumption: { productId: "wet_wipes", quantity: 1 } },
+        ],
+  };
+  events.push(secondDay);
+  const thirdDay = {
+    day: "3日目",
+    title: "3日目、家族に必要なものは？",
+    description: answers[4] === "yes"
+      ? "最後の日。家族に合わせて備えを使おう。薬やケア用品は、使う人ごとに家で確認してね。"
+      : "最後の日。家族に合わせて、残しておきたい備えをひとつ使おう。",
+    options: householdHasBaby
+      ? [
+          { label: "赤ちゃんのおむつを替える", detail: "紙おむつを1パック消費", requires: ["diapers"], consumption: { productId: "diapers", quantity: 1 } },
+          { label: "赤ちゃんにミルクをあげる", detail: "液体ミルクを1本消費", requires: ["baby_milk"], consumption: { productId: "baby_milk", quantity: 1 } },
+        ]
+      : householdHasPet
+        ? [
+            { label: "ペットにごはんをあげる", detail: "ペットフードを1パック消費", requires: ["pet_food"], consumption: { productId: "pet_food", quantity: 1 } },
+            { label: "ペットシーツを交換する", detail: "ペットシーツを1パック消費", requires: ["pet_sheets"], consumption: { productId: "pet_sheets", quantity: 1 } },
+          ]
+        : answers[4] === "yes"
+          ? [
+              { label: "家にある薬・ケア用品を確認する", detail: "使う人ごとに確認。ゲーム内の備蓄は消費しない" },
+              { label: "ウェットティッシュを使う", detail: "ウェットティッシュを1パック消費", requires: ["wet_wipes"], consumption: { productId: "wet_wipes", quantity: 1 } },
+            ]
+          : [
+            { label: "すぐ食べられる食料を1つ使う", detail: "パン・お菓子を1袋消費", requires: ["bread_snack"], consumption: { productId: "bread_snack", quantity: 1 } },
+            { label: "飲み水を1人1L使う", detail: `飲料水を${householdSize}L消費`, waterLitres: householdSize },
+          ],
+  };
+  events.push(thirdDay);
+  for (const event of events) {
+    event.options.push({
+      label: "使える備えがないので、がまんする",
+      detail: "備えが足りず、最終スコアから8点減点",
+      penalty: 8,
+    });
+  }
+  return events;
+}
+
+function isEventOptionAvailable(option) {
+  if (option.requires?.some((id) => getCartQuantity(id) - (eventConsumed.products[id] || 0) < 1)) return false;
+  if (option.waterLitres && getInventory().waterLitres < option.waterLitres) return false;
+  return true;
+}
+
+function renderSurvivalEvent() {
+  const event = survivalEvents[currentSurvivalEvent];
+  if (!event) {
+    showChallengeOutcome();
+    return;
+  }
+  document.querySelector("#event-kicker").textContent = `${event.day} · 選択`;
+  document.querySelector("#event-title").textContent = event.title;
+  document.querySelector("#event-copy").textContent = event.description;
+  const choiceList = document.querySelector("#event-choice-list");
+  choiceList.hidden = false;
+  choiceList.innerHTML = event.options.map((option, index) => {
+    const available = isEventOptionAvailable(option);
+    return `<button class="event-choice-button" type="button" data-event-choice="${index}" ${available ? "" : "disabled"}>
+      <span>${option.label}</span><small>${available ? option.detail : "この品物はカゴにありません"}</small>
+    </button>`;
+  }).join("");
+  choiceList.querySelector("button:not(:disabled)")?.focus();
+}
+
+function chooseSurvivalOption(optionIndex) {
+  const event = survivalEvents[currentSurvivalEvent];
+  const option = event?.options[optionIndex];
+  if (!option || !isEventOptionAvailable(option)) return;
+  if (option.consumption) {
+    const { productId, quantity } = option.consumption;
+    eventConsumed.products[productId] = (eventConsumed.products[productId] || 0) + quantity;
+  }
+  eventConsumed.waterLitres += option.waterLitres || 0;
+  eventPenalty += option.penalty || 0;
+  eventHistory.push({
+    day: event.day,
+    title: event.title,
+    choice: option.label,
+    detail: option.detail,
+    consumedProductId: option.consumption?.productId || "",
+    consumedQuantity: option.consumption?.quantity || 0,
+    consumedWaterLitres: option.waterLitres || 0,
+    scorePenalty: option.penalty || 0,
+  });
+  const log = document.createElement("li");
+  log.innerHTML = `<strong>${event.day}</strong>${option.label}。${option.detail}`;
+  document.querySelector("#survival-logs").append(log);
+  currentSurvivalEvent += 1;
+  sfx(option.penalty ? "deny" : "coin");
+  renderSurvivalEvent();
+}
+
+async function beginDisaster(skipped) {
+  if (challengeStarted) return;
+  challengeStarted = true;
+  wasSkipped = skipped;
+  eventStageHost.append(storyStageVisual);
+  storyStageVisual.classList.add("is-event");
+  storyStageLabel.textContent = "ACT 03 · まちをゆらす地震";
+  storyStageVisual.querySelector(".story-stage-fallback").classList.add("is-quake");
+  storyStageTag.innerHTML = '<span class="pixel-dot"></span>STAGE 03 / 04 · さいがい';
+  setStorySceneMode("quake");
+  if (skipped) {
+    Object.keys(cart).forEach((productId) => delete cart[productId]);
+    updateCart();
+  }
+  eventConsumed.waterLitres = 0;
+  Object.keys(eventConsumed.products).forEach((id) => delete eventConsumed.products[id]);
+  eventPenalty = 0;
+  eventHistory = [];
+  currentSurvivalEvent = 0;
+  survivalEvents = getSurvivalEvents();
+  cartDrawerOverlay.hidden = true;
+  skipModalOverlay.hidden = true;
+  eventOverlay.hidden = false;
+  document.querySelector(".event-siren").hidden = false;
+  document.querySelector("#event-choice-list").hidden = true;
+  document.querySelector("#event-kicker").textContent = "緊急地震速報";
+  document.querySelector("#event-title").textContent = "地震発生！";
+  document.querySelector("#event-copy").textContent = skipped
+    ? "お店での購入はゼロ。自宅の最低限ストックだけで、3日間を乗り越えられるかな…？"
+    : "大きなゆれがスーパーをおそった！ 買い出しカゴの中身で3日間を生きのびよう。";
+  document.querySelector("#survival-logs").innerHTML = "";
+  document.querySelector("#event-actions").hidden = true;
+  document.body.classList.add("is-shaking");
+  sfx("alarm");
+  await wait(1250);
+  document.body.classList.remove("is-shaking");
+  document.querySelector(".event-siren").hidden = true;
+  document.querySelector("#event-kicker").textContent = "3 DAYS SURVIVAL";
+  document.querySelector("#event-title").textContent = "3日間を生きのびよう";
+  document.querySelector("#event-copy").textContent = "毎日ひとつ、使う備えを選んでね。使った分は最後の判定に反映されるよ。";
+  renderSurvivalEvent();
+}
+
+function showChallengeOutcome() {
+  if (storyScene) storyScene.pause();
+  document.querySelector("#event-choice-list").hidden = true;
+  storyStageTag.innerHTML = '<span class="pixel-dot"></span>STAGE 04 / 04 · けっか';
+  const result = evaluateChallenge();
+  document.querySelector("#event-kicker").textContent = result.firstFailure ? "CHALLENGE FAILED" : "CHALLENGE CLEAR";
+  document.querySelector("#event-title").textContent = result.firstFailure
+    ? `ゲームオーバー：${result.firstFailure.title}が足りなかった…`
+    : "チャレンジクリア！";
+  document.querySelector("#event-copy").textContent = result.firstFailure
+    ? result.firstFailure.reason
+    : "家族に必要な備えがそろって、3日間を乗り越えた！";
+  const logList = document.querySelector("#survival-logs");
+  logList.innerHTML = "";
+  const lines = [
+    ["生存必須", `${result.breakdown.survival} / 70 点`],
+    ["予備・快適ボーナス", `${result.breakdown.reserve} / 20 点`],
+    ["買い物上手ボーナス", `${result.breakdown.shopping} / 10 点`],
+    ...(result.breakdown.eventPenalty ? [["備え不足による減点", `−${result.breakdown.eventPenalty} 点`]] : []),
+    ["合計スコア", `${result.score} / 100 点`],
+  ];
+  lines.forEach(([label, value]) => {
+    const entry = document.createElement("li");
+    entry.innerHTML = `<strong>${label}</strong>${value}`;
+    logList.append(entry);
+  });
+  if (result.firstFailure) {
+    const details = document.createElement("li");
+    details.textContent = `ほかに不足：${result.shortageSupplyNames.join("、") || "なし"}`;
+    logList.append(details);
+  }
+  renderHomeQuests();
+  const actions = document.querySelector("#event-actions");
+  actions.hidden = false;
+  actions.innerHTML = '<button id="go-seed-button" class="pixel-button" type="button">🌱 ⑤ そなえのたねにGO!! <span>▶</span></button>';
+  document.querySelector("#go-seed-button").addEventListener("click", () => saveGameResultAndContinue(result));
+  sfx(result.firstFailure ? "deny" : "coin");
+}
+
+function getHomeQuests() {
+  const quests = [];
+  quests.push(answers[0] === "yes"
+    ? "防災リュックの中身と使用期限を、家族で一緒に確認する"
+    : "防災リュックの置き場所と中身を、家族で相談する");
+  if (householdCounts.child > 0) quests.push("子どもと、災害時の集合場所や連絡方法を話し合う");
+  if (householdCounts.senior > 0) quests.push("高齢の家族が使う薬・眼鏡・補助具の持ち出し方を確認する");
+  if (householdHasPet) quests.push("ペット用品と、避難先の受け入れ条件を確認する");
+  if (householdApartment) quests.push("断水時に備え、携帯トイレの保管場所を家族で確認する");
+  if (answers[4] === "yes") quests.push("必要な薬やケア用品を、使う人ごとに確認してまとめる");
+  return quests;
+}
+
+function renderHomeQuests() {
+  const quests = getHomeQuests();
+  const list = document.querySelector("#home-quest-list");
+  list.innerHTML = quests.map((quest) => `<li>${quest}</li>`).join("");
+  document.querySelector("#home-quest-panel").hidden = false;
+}
+
+function saveGameResultAndContinue(result) {
+  const purchasedItems = PRODUCT_LIST
+    .filter((item) => getCartQuantity(item.id) > 0)
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      quantity: getCartQuantity(item.id),
+      spec: item.spec,
+    }));
+  const purchasedIds = purchasedItems.flatMap((item) => Array.from({ length: item.quantity }, () => item.id));
+  const gameResult = {
+    score: result.score,
+    isClear: result.failures.length === 0,
+    skipped: wasSkipped,
+    purchasedIds,
+    purchasedItems,
+    spent: getCartTotal(),
+    eventHistory: eventHistory.map((entry) => ({ ...entry })),
+    finalInventory: { ...result.inventory },
+    breakdown: { ...result.breakdown },
+    shortageSupplyNames: result.shortageSupplyNames,
+    playedAt: new Date().toISOString(),
+  };
+  const latestProgress = loadSavedProgress();
+  if (!latestProgress || !isGameReady(latestProgress)) {
+    showToast("質問データを確認できませんでした。トップからもう一度始めてください。");
+    return;
+  }
+  savedProgress = { ...latestProgress, gameResult };
+  if (!writeSavedProgress(savedProgress)) {
+    showToast("ゲーム結果を保存できませんでした。ブラウザーの保存設定を確認してください。");
+    return;
+  }
+  location.href = "../result/result.html";
+}
+
+function setSoundToggle() {
+  const toggle = document.querySelector("#sound-toggle");
+  toggle.setAttribute("aria-pressed", String(soundEnabled));
+  toggle.textContent = soundEnabled ? "♪ 効果音 ON" : "♪ 効果音 OFF";
+}
+
+function initializeGame() {
+  document.querySelector("#family-budget-note").textContent = "";
+  renderShop();
+  updateCart();
+  storyCopy.textContent = getPersonalizedStory();
+
+  document.querySelector("#story-start-button").addEventListener("click", closeStory);
+  document.querySelector("#story-skip-button").addEventListener("click", closeStory);
+  document.querySelector("#sound-toggle").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    setSoundToggle();
+    if (soundEnabled) sfx("coin");
+  });
+  shopGrid.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-change-quantity]");
+    if (button) changeQuantity(button.dataset.productId, Number(button.dataset.changeQuantity), button);
+  });
+  document.querySelector("#aisle-buttons").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-aisle]");
+    if (button) moveToAisle(button.dataset.aisle);
+  });
+  document.querySelector("#event-choice-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-event-choice]");
+    if (button) chooseSurvivalOption(Number(button.dataset.eventChoice));
+  });
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".cart-line-controls [data-change-quantity]");
+    if (button) changeQuantity(button.dataset.productId, Number(button.dataset.changeQuantity), button);
+  });
+  document.querySelectorAll(".checkout-button").forEach((button) => {
+    button.addEventListener("click", () => beginDisaster(false));
+  });
+  document.querySelectorAll(".skip-button").forEach((button) => {
+    button.addEventListener("click", openSkipModal);
+  });
+  document.querySelector("#open-cart-button").addEventListener("click", openCartDrawer);
+  document.querySelector("[data-close-drawer]").addEventListener("click", closeCartDrawer);
+  cartDrawerOverlay.addEventListener("click", (event) => {
+    if (event.target === cartDrawerOverlay) closeCartDrawer();
+  });
+  document.querySelector("#cancel-skip-button").addEventListener("click", closeSkipModal);
+  document.querySelector("#confirm-skip-button").addEventListener("click", () => beginDisaster(true));
+  skipModalOverlay.addEventListener("click", (event) => {
+    if (event.target === skipModalOverlay) closeSkipModal();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !cartDrawerOverlay.hidden) closeCartDrawer();
+    if (event.key === "Escape" && !skipModalOverlay.hidden) closeSkipModal();
+    if (event.key === "Escape" && !storyOverlay.hidden) closeStory();
+    if (event.key === "Tab" && !storyOverlay.hidden) {
+      const storyButtons = storyOverlay.querySelectorAll("button:not([disabled])");
+      if (storyButtons.length && event.shiftKey && document.activeElement === storyButtons[0]) {
+        event.preventDefault();
+        storyButtons[storyButtons.length - 1].focus();
+      } else if (storyButtons.length && !event.shiftKey && document.activeElement === storyButtons[storyButtons.length - 1]) {
+        event.preventDefault();
+        storyButtons[0].focus();
+      }
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    if (storyScene) storyScene.dispose();
+  }, { once: true });
+  openStory();
+}
+
+if (!isGameReady(savedProgress)) {
+  location.href = "../index.html";
+} else {
+  initializeGame();
+}
