@@ -9,6 +9,7 @@
     <link rel="icon" type="image/png" href="../common/sonae-no-kago-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="game.css">
     <script src="../common/common.js" defer></script>
@@ -21,10 +22,16 @@
         <span><small>ぼうさい RPG</small><strong>そなえのかご</strong></span>
       </a>
       <div class="game-top-actions">
+        <span class="shopping-timer" aria-label="買い物の残り時間"><small>のこり</small><strong data-shopping-timer>01:00</strong></span>
         <span id="game-stage-tag" class="game-step-tag"><span class="pixel-dot"></span>STAGE 01 / 04 · ものがたり</span>
         <button id="sound-toggle" class="pixel-button sound-button" type="button" aria-pressed="false">♪ 効果音 OFF</button>
       </div>
     </header>
+
+    <div id="breaking-banner" class="breaking-banner" role="status" aria-live="assertive" hidden>
+      <span class="breaking-label">スーパー速報</span>
+      <strong id="breaking-message"></strong>
+    </div>
 
     <div id="game-app" class="game-layout">
       <main class="stage-column">
@@ -69,13 +76,28 @@
         </nav>
 
         <section class="tanegirl-guide pixel-window" aria-label="たねちゃんの案内">
-          <div class="tanegirl-sprite" aria-hidden="true">
+          <div class="tanegirl-sprite" data-expression="normal" aria-hidden="true">
             <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
               <rect x="10" y="2" width="12" height="4" fill="#28533d"/>
               <rect x="6" y="6" width="20" height="11" fill="#f3c58f"/>
-              <rect x="8" y="8" width="3" height="3" fill="#18243a"/>
-              <rect x="21" y="8" width="3" height="3" fill="#18243a"/>
-              <rect x="13" y="13" width="7" height="2" fill="#c45b64"/>
+              <g class="face-expression face-normal">
+                <rect x="8" y="8" width="3" height="3" fill="#18243a"/><rect x="21" y="8" width="3" height="3" fill="#18243a"/>
+                <rect x="13" y="13" width="7" height="2" fill="#c45b64"/>
+              </g>
+              <g class="face-expression face-smile">
+                <rect x="8" y="8" width="3" height="3" fill="#18243a"/><rect x="21" y="8" width="3" height="3" fill="#18243a"/>
+                <rect x="11" y="13" width="3" height="2" fill="#c45b64"/><rect x="14" y="15" width="5" height="2" fill="#c45b64"/><rect x="19" y="13" width="3" height="2" fill="#c45b64"/>
+              </g>
+              <g class="face-expression face-worried">
+                <rect x="8" y="7" width="4" height="2" fill="#18243a"/><rect x="20" y="7" width="4" height="2" fill="#18243a"/>
+                <rect x="9" y="9" width="2" height="3" fill="#18243a"/><rect x="21" y="9" width="2" height="3" fill="#18243a"/>
+                <rect x="13" y="14" width="7" height="2" fill="#9d394d"/>
+              </g>
+              <g class="face-expression face-shock">
+                <rect x="8" y="8" width="4" height="4" fill="#fff"/><rect x="20" y="8" width="4" height="4" fill="#fff"/>
+                <rect x="9" y="9" width="2" height="3" fill="#18243a"/><rect x="21" y="9" width="2" height="3" fill="#18243a"/>
+                <rect x="14" y="13" width="5" height="4" fill="#9d394d"/>
+              </g>
               <rect x="4" y="17" width="24" height="12" fill="#77b95c"/>
               <rect x="1" y="19" width="4" height="8" fill="#f3c58f"/>
               <rect x="27" y="19" width="4" height="8" fill="#f3c58f"/>
@@ -89,26 +111,14 @@
           </div>
           <div class="guide-copy">
             <strong><span>▶</span> たねちゃん</strong>
-            <p id="guide-message">売り場を移動して棚を見てみよう。値札の「＋」で買い物メモの品物がカゴに入るよ！</p>
+            <p id="guide-message">家族の顔を思い浮かべて、必要そうなものを探してみよう。</p>
           </div>
-        </section>
-
-        <section class="mission-board pixel-window" aria-labelledby="mission-title">
-          <div class="mission-heading">
-            <div>
-              <p class="pixel-kicker">YOUR SHOPPING QUEST</p>
-              <h2 id="mission-title">ぼうけんの買い物メモ</h2>
-            </div>
-            <span id="mission-progress" class="mission-progress" role="status" aria-live="polite">0 / 0</span>
-          </div>
-          <p class="mission-caption">光っている品物が目標だよ。見つけたらメモにチェック！必要な量は、さいごの判定で確認しよう。</p>
-          <ul id="mission-list" class="mission-list"></ul>
         </section>
 
         <section class="shop-section" aria-labelledby="shop-title">
           <div class="section-title-row">
             <div><p id="active-aisle-kicker" class="pixel-kicker">売り場 1 / 4</p><h1 id="shop-title">水・食料</h1></div>
-            <p class="shop-instruction">値札を見て、予算内でそろえよう</p>
+            <p class="shop-instruction">家族に必要なものを考えて、予算内で選ぼう</p>
           </div>
           <div id="shop-grid" class="shop-grid" aria-live="polite"></div>
         </section>
@@ -140,6 +150,7 @@
     <div id="mobile-wallet" class="mobile-wallet" aria-label="お財布">
       <span>さいふ <strong data-wallet-total>¥0</strong></span>
       <span>のこり <strong data-wallet-remaining>¥0</strong></span>
+      <span class="shopping-timer" aria-label="買い物の残り時間"><small>⏱</small><strong data-shopping-timer>01:00</strong></span>
       <span class="mobile-wallet-meter"><i data-wallet-progress></i></span>
     </div>
     <div id="mobile-cart-bar" class="mobile-cart-bar">
@@ -181,8 +192,8 @@
           <div class="story-how-to">
             <strong><span class="material-symbols-outlined" aria-hidden="true">sports_esports</span>このあとの遊び方</strong>
             <ol>
-              <li>値札の「＋」で、買いたい品物をカゴに入れる</li>
-              <li>お財布と買い物メモを見ながら選ぶ</li>
+              <li>売り場を歩いて、家族に必要なものを考える</li>
+              <li>値札の「＋」で品物を選び、お財布と相談する</li>
               <li>準備できたら「レジへ」。買い物を飛ばすこともできる</li>
               <li>災害後の判定を見て、家でできる備えを知る</li>
             </ol>
@@ -202,6 +213,19 @@
         <p id="event-kicker" class="pixel-kicker">緊急地震速報</p>
         <h2 id="event-title">地震発生！</h2>
         <p id="event-copy" class="event-copy"></p>
+        <div id="event-guide-host" class="event-guide-host"></div>
+        <section class="family-hp" aria-label="家族の安心HP">
+          <div class="family-hp-heading"><strong>家族の安心HP</strong><span><b id="family-hp-value">100</b> / 100</span></div>
+          <div id="family-hp-track" class="family-hp-track" role="progressbar" aria-label="家族の安心HP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span id="family-hp-fill"></span>
+          </div>
+        </section>
+        <section id="trap-warning" class="trap-warning" role="alert" hidden>
+          <span aria-hidden="true">💥</span>
+          <strong>痛恨のミス！</strong>
+          <p>停電・断水でお湯が沸かせず、カップ麺／パックご飯が食べられない…！</p>
+          <b>安心HP −25</b>
+        </section>
         <div id="event-choice-list" class="event-choice-list" hidden aria-label="災害時の行動を選ぶ"></div>
         <ol id="survival-logs" class="survival-logs"></ol>
         <section id="home-quest-panel" class="home-quest-panel" hidden aria-labelledby="home-quest-title">

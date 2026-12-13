@@ -421,7 +421,7 @@ function renderGameSupplyBadges(supplyName) {
   const shortage = (gameResult.shortageSupplyNames || []).includes(supplyName);
   if (!secured && !shortage) return "";
   return `<span class="game-supply-badges">
-    ${secured ? '<span class="game-supply-badge is-secured">🧺 かごで確保！</span>' : ""}
+    ${secured ? '<span class="game-supply-badge is-secured">🧺 ゲームで確保！</span>' : ""}
     ${shortage ? '<span class="game-supply-badge is-shortage">⚠️ ゲームで不足！</span>' : ""}
   </span>`;
 }
