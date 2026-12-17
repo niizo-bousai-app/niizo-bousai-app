@@ -440,6 +440,16 @@ function getCartCount() {
   return PRODUCT_LIST.reduce((total, item) => total + getCartQuantity(item.id), 0);
 }
 
+function getProductQuantityLimit(item) {
+  const reserveTarget = Math.ceil(householdSize * 9 * 1.1);
+  const requiredQuantity = item.litres
+    ? Math.ceil(reserveTarget / item.litres)
+    : item.meals
+      ? Math.ceil(reserveTarget / item.meals)
+      : MAX_PRODUCT_QUANTITY;
+  return Math.max(MAX_PRODUCT_QUANTITY, requiredQuantity);
+}
+
 function spriteFor(item) {
   const color = item.color;
   const drawings = {
@@ -480,6 +490,7 @@ function renderShop() {
                 <span class="quantity-value" data-product-quantity="${item.id}" aria-live="polite">${getCartQuantity(item.id)}</span>
                 <button class="quantity-button" type="button" data-change-quantity="1" data-product-id="${item.id}" aria-label="${item.name}を1点ふやす" ${canIncreaseQuantity(item) ? "" : "disabled"}>＋</button>
               </div>
+              ${item.litres || item.meals ? `<button class="reserve-quantity-button" type="button" data-add-reserve="${item.id}" ${getReserveQuantityToAdd(item) === 0 ? "disabled" : ""}>不足分をまとめて追加</button>` : ""}
             </div>
           </article>
         `).join("")}
@@ -539,9 +550,19 @@ function renderCartList(target) {
 }
 
 function canIncreaseQuantity(item) {
-  return getCartQuantity(item.id) < MAX_PRODUCT_QUANTITY
+  return getCartQuantity(item.id) < getProductQuantityLimit(item)
     && (item.id !== "water_2l" || getCartQuantity(item.id) < water2lRushLimit)
     && getCartTotal() + getDisplayedUnitPrice(item) <= budget;
+}
+
+function getReserveQuantityToAdd(item) {
+  const reserveTarget = Math.ceil(householdSize * 9 * 1.1);
+  const currentSupply = item.litres
+    ? PRODUCT_LIST.filter((product) => product.litres)
+      .reduce((total, product) => total + getCartQuantity(product.id) * product.litres, 0)
+    : PRODUCT_LIST.filter((product) => product.meals)
+      .reduce((total, product) => total + getCartQuantity(product.id) * product.meals, 0);
+  return Math.ceil(Math.max(0, reserveTarget - currentSupply) / (item.litres || item.meals));
 }
 
 function updateWallet() {
@@ -585,6 +606,8 @@ function updateCart() {
     const plus = card?.querySelector('[data-change-quantity="1"]');
     if (minus) minus.disabled = quantity === 0;
     if (plus) plus.disabled = !canIncreaseQuantity(item);
+    const reserveButton = card?.querySelector("[data-add-reserve]");
+    if (reserveButton) reserveButton.disabled = getReserveQuantityToAdd(item) === 0;
     const stockNote = card?.querySelector(`[data-stock-note="${item.id}"]`);
     if (stockNote && item.id === "water_2l" && Number.isFinite(water2lRushLimit)) {
       stockNote.textContent = `在庫残り ${Math.max(0, water2lRushLimit - quantity)}ケース`;
@@ -662,8 +685,10 @@ function triggerFlashSale() {
 
 function triggerWaterRush() {
   waterRushAnnouncementShown = true;
-  water2lRushLimit = Math.min(MAX_PRODUCT_QUANTITY, getCartQuantity("water_2l") + 2);
-  showBreakingBanner("⚠️ 駆け込み需要！飲料水（2L×6本）が残りわずか！あと2ケースです。", "alert", 5000);
+  const water = PRODUCT_LIST.find((item) => item.id === "water_2l");
+  const requiredCases = Math.ceil(householdSize * 9 * 1.1 / water.litres);
+  water2lRushLimit = Math.min(getProductQuantityLimit(water), Math.max(getCartQuantity(water.id) + 2, requiredCases));
+  showBreakingBanner("⚠️ 駆け込み需要！飲料水（2L×6本）の在庫が少なくなってきたよ。", "alert", 5000);
   setTanegirlExpression("worried");
   document.querySelector("#guide-message").textContent = "お水が残り少なくなってきたよ。家族に必要な量と、ほかの備えのバランスを考えよう。";
   updateCart();
@@ -723,17 +748,17 @@ function changeQuantity(productId, delta, source) {
   const item = PRODUCT_LIST.find((product) => product.id === productId);
   if (!item) return;
   const quantity = getCartQuantity(productId);
-  if (delta > 0 && quantity >= MAX_PRODUCT_QUANTITY) {
-    showToast("この商品の上限は30点です。");
+  if (delta > 0 && quantity + delta > getProductQuantityLimit(item)) {
+    showToast(`この商品の購入上限（${getProductQuantityLimit(item)}点）です。`);
     return;
   }
-  if (delta > 0 && productId === "water_2l" && quantity >= water2lRushLimit) {
-    showToast("水2L×6本は残りわずかです。ほかの売り場も見てみよう。");
+  if (delta > 0 && productId === "water_2l" && quantity + delta > water2lRushLimit) {
+    showToast("水2L×6本は現在の在庫上限です。ほかの水も見てみよう。");
     setTanegirlExpression("worried");
     sfx("deny");
     return;
   }
-  if (delta > 0 && getCartTotal() + getDisplayedUnitPrice(item) > budget) {
+  if (delta > 0 && getCartTotal() + getDisplayedUnitPrice(item) * delta > budget) {
     showToast("おさいふが足りないよ！ 予算内でえらぼう。");
     setTanegirlExpression("worried");
     sfx("deny");
@@ -741,9 +766,9 @@ function changeQuantity(productId, delta, source) {
   }
   cart[productId] = Math.max(0, quantity + delta);
   if (delta > 0 && flashSaleEndsAt > Date.now() && FLASH_SALE_PRODUCT_IDS.has(productId)) {
-    discountedQuantities[productId] = (discountedQuantities[productId] || 0) + 1;
+    discountedQuantities[productId] = (discountedQuantities[productId] || 0) + delta;
   } else if (delta < 0 && discountedQuantities[productId]) {
-    discountedQuantities[productId] -= 1;
+    discountedQuantities[productId] = Math.max(0, discountedQuantities[productId] + delta);
     if (discountedQuantities[productId] === 0) delete discountedQuantities[productId];
   }
   if (cart[productId] === 0) {
@@ -768,6 +793,13 @@ function changeQuantity(productId, delta, source) {
   if (delta > 0 && budget - getCartTotal() < 100 && !TRAP_PRODUCT_IDS.has(productId)) {
     setTanegirlExpression("worried");
   }
+}
+
+function addReserveQuantity(productId, source) {
+  const item = PRODUCT_LIST.find((product) => product.id === productId);
+  if (!item || (!item.litres && !item.meals)) return;
+  const quantity = getReserveQuantityToAdd(item);
+  if (quantity > 0) changeQuantity(productId, quantity, source);
 }
 
 function openCartDrawer() {
@@ -937,7 +969,7 @@ function evaluateChallenge() {
   const survivalScore = Math.round(checks.reduce((sum, check) => sum + check.ratio * 10, 0));
   const waterReserve = waterRequired ? Math.max(0, judgedInventory.waterLitres - waterRequired) / waterRequired : 0;
   const foodReserve = mealsRequired ? Math.max(0, judgedInventory.readyMeals - mealsRequired) / mealsRequired : 0;
-  const reserveScore = Math.min(10, Math.floor(waterReserve * 10)) + Math.min(10, Math.floor(foodReserve * 10));
+  const reserveScore = Math.min(10, Math.floor(waterReserve * 100)) + Math.min(10, Math.floor(foodReserve * 100));
   const remaining = Math.max(0, budget - getCartTotal());
   const distinctUseful = PRODUCT_LIST.filter((item) => getCartQuantity(item.id) > 0 && !TRAP_PRODUCT_IDS.has(item.id)).length;
   const shoppingScore = wasSkipped ? 0
@@ -1317,6 +1349,11 @@ function initializeGame() {
     if (soundEnabled) sfx("coin");
   });
   shopGrid.addEventListener("click", (event) => {
+    const reserveButton = event.target.closest("[data-add-reserve]");
+    if (reserveButton) {
+      addReserveQuantity(reserveButton.dataset.addReserve, reserveButton);
+      return;
+    }
     const button = event.target.closest("[data-change-quantity]");
     if (button) changeQuantity(button.dataset.productId, Number(button.dataset.changeQuantity), button);
   });

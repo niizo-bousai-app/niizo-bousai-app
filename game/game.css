@@ -121,6 +121,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 .price-rail .quantity-button:active { box-shadow: 0 0 0 #b18f37; }
 .price-rail .quantity-button:disabled { opacity: .42; }
 .price-rail .quantity-value { color: #302517; font-weight: 700; }
+.reserve-quantity-button { width: 100%; min-height: 28px; border: 1px solid #9c8134; color: #332919; background: #fff8da; cursor: pointer; font-size: 11px; }
+.reserve-quantity-button:hover { background: #fff; }
+.reserve-quantity-button:disabled { opacity: .48; cursor: not-allowed; }
 .quantity-button { width: 28px; height: 26px; border: 1px solid #70829a; color: var(--text); background: #31415a; cursor: pointer; font-size: 15px; line-height: 1; }
 .quantity-button:hover { color: #17243a; background: #bde79b; }
 .quantity-button:disabled { opacity: .4; cursor: not-allowed; }
