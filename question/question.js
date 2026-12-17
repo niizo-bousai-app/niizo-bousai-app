@@ -1,9 +1,11 @@
 const questionContent = document.querySelector("#question-content");
+const questionScreen = document.querySelector("#question-screen");
 let savedProgress = loadSavedProgress();
 const answers = savedProgress ? [...savedProgress.answers] : [];
 let currentQuestion = savedProgress
   ? Math.min(savedProgress.currentQuestion, QUESTIONS.length - 1)
   : 0;
+let showingCompletionChoice = false;
 
 function saveProgress() {
   savedProgress = {
@@ -38,6 +40,9 @@ function clearSavedProgress() {
 }
 
 function renderQuestion() {
+  showingCompletionChoice = false;
+  document.body.classList.remove("question-complete");
+  questionScreen.classList.remove("is-complete");
   const question = QUESTIONS[currentQuestion];
   const progress = Math.round(((currentQuestion + 1) / QUESTIONS.length) * 100);
   document.querySelector("#step-label").textContent = `質問 ${currentQuestion + 1} / ${QUESTIONS.length}`;
@@ -81,7 +86,7 @@ function renderQuestion() {
         `).join("")}
       </div>
       <button id="question-next" class="button button-large question-next" type="button" ${selectedAnswer === undefined ? "disabled" : ""}>
-        ${currentQuestion === QUESTIONS.length - 1 ? "結果を見る" : "次の質問へ"}
+        ${currentQuestion === QUESTIONS.length - 1 ? "回答を保存して進む" : "次の質問へ"}
         <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
       </button>
     `}
@@ -129,6 +134,61 @@ function renderQuestion() {
   }
 }
 
+function getCompletedAnswerSummary() {
+  const counts = getHouseholdCounts(answers[1]);
+  const household = HOUSEHOLD_TYPES
+    .filter(({ id }) => counts[id] > 0)
+    .map(({ id, label }) => `${label}${counts[id]}人`)
+    .join("・");
+  return `家族 ${household} ・ リュック ${answers[0] === "yes" ? "準備あり" : "これから"} ・ ペット ${answers[2] === "yes" ? "いる" : "いない"} ・ 住まい ${answers[3] === "apartment" ? "集合住宅" : "一戸建て"} ・ 薬・ケア ${answers[4] === "yes" ? "必要" : "なし"}`;
+}
+
+function renderCompletionChoice() {
+  showingCompletionChoice = true;
+  document.body.classList.add("question-complete");
+  questionScreen.classList.add("is-complete");
+  currentQuestion = QUESTIONS.length - 1;
+  document.querySelector("#step-label").textContent = "質問完了";
+  document.querySelector("#progress-percent").textContent = "100%";
+  document.querySelector("#progress-fill").style.width = "100%";
+  document.querySelector(".progress-track").setAttribute("aria-valuenow", String(QUESTIONS.length));
+  document.querySelector("#back-button").setAttribute("aria-label", "回答を見直す");
+  questionContent.innerHTML = `
+    <div class="completion-choice" aria-labelledby="question-title">
+      <div class="completion-heading">
+        <span class="question-icon"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span></span>
+        <div>
+          <p class="question-kicker">5つの質問が完了しました</p>
+          <h2 id="question-title">次の行き先を選びましょう</h2>
+        </div>
+      </div>
+      <ol class="completion-progress" aria-label="これからの流れ">
+        <li class="is-done"><span>✓</span>質問に回答</li>
+        <li class="is-current"><span>2</span>行き先を選択</li>
+        <li><span>3</span>もう一方も確認</li>
+      </ol>
+      <p class="completion-intro">回答は保存済みです。どちらから始めても大丈夫です。</p>
+      <section class="answer-summary" aria-labelledby="answer-summary-title">
+        <h3 id="answer-summary-title"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>回答のまとめ</h3>
+        <p class="answer-summary-line">${getCompletedAnswerSummary()}</p>
+      </section>
+      <div class="route-choice-grid" aria-label="次に進むページを選択">
+        <a class="route-choice-card" href="../result/result.html">
+          <span class="route-choice-icon material-symbols-outlined" aria-hidden="true">checklist</span>
+          <span class="route-choice-copy"><strong>備蓄プランを見る</strong><span>必要品と量をチェック</span><small>すぐに確認できます</small></span>
+          <span class="route-choice-arrow material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a class="route-choice-card" href="../game/game.html">
+          <span class="route-choice-icon material-symbols-outlined" aria-hidden="true">sports_esports</span>
+          <span class="route-choice-copy"><strong>買い物ゲームで体験</strong><span>買い物で災害に備える</span><small>目安：約5〜10分</small></span>
+          <span class="route-choice-arrow material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+      <p class="route-choice-reassurance"><span class="material-symbols-outlined" aria-hidden="true">save</span>選んだあとも、結果画面からもう一方を確認できます。</p>
+    </div>
+  `;
+}
+
 function selectAnswer(value) {
   answers[currentQuestion] = value;
   if (currentQuestion < QUESTIONS.length - 1) {
@@ -140,10 +200,15 @@ function selectAnswer(value) {
     return;
   }
   if (!saveProgress()) return;
-  location.href = "../result/result.html";
+  renderCompletionChoice();
 }
 
 document.querySelector("#back-button").addEventListener("click", () => {
+  if (showingCompletionChoice) {
+    showingCompletionChoice = false;
+    renderQuestion();
+    return;
+  }
   if (currentQuestion === 0) {
     saveProgress();
     location.href = "../index.html";
@@ -166,7 +231,7 @@ document.querySelector('[data-menu-action="new"]').addEventListener("click", () 
 });
 
 if (savedProgress?.completed) {
-  location.href = "../result/result.html";
+  renderCompletionChoice();
 } else {
   renderQuestion();
 }
