@@ -1,25 +1,29 @@
 const PRODUCT_LIST = [
-  { id: "water_2l", name: "水 2L×6本", spec: "1ケース / 合計12L", price: 505, category: "水・食料", color: "#56b9d1", kind: "bottle", litres: 12 },
-  { id: "water_500ml", name: "水 500mL×24本", spec: "1ケース / 合計12L", price: 1010, category: "水・食料", color: "#58c3e3", kind: "bottle", litres: 12 },
-  { id: "pack_rice", name: "パックご飯", spec: "5食パック", price: 730, category: "水・食料", color: "#efe2bc", kind: "box", trap: true },
-  { id: "retort_curry", name: "レトルトカレー", spec: "1袋 / 1食分", price: 100, category: "水・食料", color: "#d67a42", kind: "pouch", meals: 1 },
-  { id: "canned_food", name: "缶詰 4缶セット", spec: "1セット / 4食分", price: 700, category: "水・食料", color: "#81ba64", kind: "can", meals: 4 },
-  { id: "cup_noodles", name: "カップ麺", spec: "1個 / 1食分", price: 130, category: "水・食料", color: "#ed9950", kind: "cup", trap: true },
-  { id: "bread_snack", name: "パン・お菓子", spec: "1袋 / 2食分の目安", price: 200, category: "水・食料", color: "#d2a65e", kind: "bread", meals: 2 },
-  { id: "portable_toilet", name: "携帯トイレ", spec: "1回分", price: 150, category: "生活・衛生", color: "#9bb6d0", kind: "pack" },
-  { id: "wet_wipes", name: "ウェットティッシュ", spec: "1パック", price: 160, category: "生活・衛生", color: "#75c4bb", kind: "pack" },
-  { id: "led_light", name: "LED懐中電灯", spec: "1本 / 電池別売", price: 1078, category: "明かり・電源", color: "#e5c958", kind: "light" },
-  { id: "batteries", name: "乾電池", spec: "1パック", price: 300, category: "明かり・電源", color: "#bd8c55", kind: "battery" },
-  { id: "mobile_battery", name: "モバイルバッテリー", spec: "1台", price: 3000, category: "明かり・電源", color: "#8197b8", kind: "battery" },
+  { id: "water_2l", name: "水 2L×6本", spec: "1ケース / 合計12L", price: 550, category: "水・食料", color: "#56b9d1", kind: "bottle", litres: 12 },
+  { id: "water_500ml", name: "水 500mL×24本", spec: "1ケース / 合計12L", price: 700, category: "水・食料", color: "#58c3e3", kind: "bottle", litres: 12 },
+  { id: "alpha_rice", name: "アルファ化米", spec: "1個 / 水でも60分で食べられる", price: 370, category: "水・食料", color: "#e8d89c", kind: "pouch", meals: 1 },
+  { id: "retort_curry", name: "レトルトカレー・おかず", spec: "1袋 / 1食分（お湯不要）", price: 130, category: "水・食料", color: "#d67a42", kind: "pouch", meals: 1 },
+  { id: "canned_food", name: "魚・ツナの缶詰", spec: "1缶 / 1食分（すぐ食べられる）", price: 220, category: "水・食料", color: "#81ba64", kind: "can", meals: 1 },
+  { id: "bread_snack", name: "ビスケット・パン系お菓子", spec: "1箱 / 2食分の目安", price: 150, category: "水・食料", color: "#d2a65e", kind: "bread", meals: 2 },
+  { id: "jelly_fruit", name: "ゼリー飲料・フルーツ缶", spec: "1個 / 水分＋エネルギー補給", price: 170, category: "水・食料", color: "#f2c14e", kind: "pouch", meals: 1 },
+  { id: "pack_rice", name: "パックご飯", spec: "3食パック", price: 660, category: "水・食料", color: "#efe2bc", kind: "box", trap: true, trapNote: "温めるには水・熱源が必要！そのままでは固くて食べにくい" },
+  { id: "cup_noodles", name: "カップ麺", spec: "1個 / 1食分", price: 130, category: "水・食料", color: "#ed9950", kind: "cup", trap: true, trapNote: "基本はお湯が必要！（水なら15〜20分、太麺は30分以上で戻せるが、油が固まりやすく飲み水も減るため注意）" },
+  { id: "portable_toilet", name: "携帯トイレ", spec: "1回分", price: 100, category: "生活・衛生", color: "#9bb6d0", kind: "pack" },
+  { id: "wet_wipes", name: "除菌ウェットティッシュ", spec: "1パック", price: 220, category: "生活・衛生", color: "#75c4bb", kind: "pack" },
+  { id: "blanket", name: "アルミブランケット", spec: "1枚 / 防寒用", price: 210, category: "生活・衛生", color: "#c9d4dc", kind: "pack" },
+  { id: "heat_pack", name: "使い捨てカイロ", spec: "10個入 / 停電時の寒さ対策", price: 320, category: "生活・衛生", color: "#e88a6b", kind: "pack" },
+  { id: "led_light", name: "LED懐中電灯", spec: "1本 / 電池別売", price: 1080, category: "明かり・電源", color: "#e5c958", kind: "light" },
+  { id: "radio_light", name: "LEDライト付きラジオ", spec: "1台 / 情報収集＋明かり", price: 1740, category: "明かり・電源", color: "#d49c54", kind: "light" },
+  { id: "batteries", name: "乾電池", spec: "1パック / 4本", price: 350, category: "明かり・電源", color: "#bd8c55", kind: "battery", batteryUnits: 4 },
+  { id: "mobile_battery", name: "モバイルバッテリー", spec: "1台", price: 2950, category: "明かり・電源", color: "#8197b8", kind: "battery" },
   { id: "diapers", name: "紙おむつ", spec: "1パック", price: 1500, category: "家族・ペット", color: "#d9b2c1", kind: "pack" },
-  { id: "baby_milk", name: "液体ミルク", spec: "1本", price: 1300, category: "家族・ペット", color: "#e9c977", kind: "bottle" },
-  { id: "pet_food", name: "ペットフード", spec: "1パック", price: 1000, category: "家族・ペット", color: "#bd9b63", kind: "can" },
-  { id: "pet_sheets", name: "ペットシーツ", spec: "1パック", price: 900, category: "家族・ペット", color: "#a7bfd1", kind: "pack" },
+  { id: "baby_milk", name: "液体ミルク", spec: "1本 / お湯不要", price: 1300, category: "家族・ペット", color: "#e9c977", kind: "bottle" },
+  { id: "pet_food", name: "ペットフード", spec: "1セット", price: 400, category: "家族・ペット", color: "#bd9b63", kind: "can" },
+  { id: "pet_sheets", name: "ペットシーツ", spec: "1パック", price: 1100, category: "家族・ペット", color: "#a7bfd1", kind: "pack" },
 ];
 
 const AISLES = [...new Set(PRODUCT_LIST.map((item) => item.category))];
 const TRAP_PRODUCT_IDS = new Set(["pack_rice", "cup_noodles"]);
-const FLASH_SALE_PRODUCT_IDS = new Set(["retort_curry", "portable_toilet"]);
 const SHOPPING_DURATION_SECONDS = 60;
 const MAX_FAMILY_HP = 100;
 const MAX_PRODUCT_QUANTITY = 30;
@@ -32,12 +36,11 @@ const householdHasBaby = householdCounts.baby > 0;
 const householdHasPet = answers[2] === "yes";
 const householdApartment = answers[3] === "apartment";
 const budget = 2500
-  + householdSize * 1500
+  + householdSize * 8000
   + (householdHasBaby ? 3000 : 0)
   + (householdHasPet ? 1500 : 0)
   + (householdApartment ? 500 : 0);
 const cart = Object.create(null);
-const discountedQuantities = Object.create(null);
 let soundEnabled = false;
 let audioContext = null;
 let toastTimeout = 0;
@@ -47,10 +50,8 @@ const visitedAisles = new Set([AISLES[0]]);
 let shoppingDeadline = 0;
 let shoppingTimerInterval = 0;
 let autoCheckoutTimeout = 0;
-let flashSaleEndsAt = 0;
 let breakingBannerTimeout = 0;
 let water2lRushLimit = Infinity;
-let saleAnnouncementShown = false;
 let waterRushAnnouncementShown = false;
 let urgentTimerWarningShown = false;
 let familyHp = MAX_FAMILY_HP;
@@ -369,8 +370,8 @@ function getPersonalizedTip() {
       : "水が出ない日も、手や体を清潔にできると安心だね。";
   }
   if (activeAisle === "明かり・電源") {
-    return getCartQuantity("led_light") > 0 && getCartQuantity("batteries") === 0
-      ? "停電の夜、懐中電灯だけだと光らないかも？電源のことも考えてみよう。"
+    return (getCartQuantity("led_light") > 0 || getCartQuantity("radio_light") > 0) && getCartQuantity("batteries") === 0
+      ? "停電の夜に備えて、ライトと乾電池の両方を確認しよう。"
       : "停電の夜に、家族みんなが安全に過ごすには何が必要かな？";
   }
   if (householdHasBaby) return "赤ちゃんがいつも通り過ごせるように、必要なものを考えてみよう。";
@@ -420,16 +421,8 @@ function getCartQuantity(id) {
   return cart[id] || 0;
 }
 
-function getDisplayedUnitPrice(item) {
-  return flashSaleEndsAt > Date.now() && FLASH_SALE_PRODUCT_IDS.has(item.id)
-    ? Math.floor(item.price / 2)
-    : item.price;
-}
-
 function getCartLineTotal(item) {
-  const quantity = getCartQuantity(item.id);
-  const discountedQuantity = Math.min(quantity, discountedQuantities[item.id] || 0);
-  return item.price * quantity - Math.ceil(item.price / 2) * discountedQuantity;
+  return item.price * getCartQuantity(item.id);
 }
 
 function getCartTotal() {
@@ -446,22 +439,28 @@ function getReserveTarget() {
 
 function getProductQuantityLimit(item) {
   const reserveTarget = getReserveTarget();
-  const requiredQuantity = item.litres
-    ? Math.ceil(reserveTarget / item.litres)
-    : item.meals
-      ? Math.ceil(reserveTarget / item.meals)
-      : MAX_PRODUCT_QUANTITY;
+  let requiredQuantity = MAX_PRODUCT_QUANTITY;
+  if (item.litres) requiredQuantity = Math.ceil(reserveTarget / item.litres);
+  else if (item.meals) requiredQuantity = Math.ceil(reserveTarget / item.meals);
+  else if (item.id === "portable_toilet") requiredQuantity = householdSize * 15;
+  else if (item.id === "led_light" || item.id === "radio_light") requiredQuantity = 2;
+  else if (item.id === "mobile_battery" || item.id === "wet_wipes") requiredQuantity = householdSize;
   return Math.max(MAX_PRODUCT_QUANTITY, requiredQuantity);
 }
 
 function getExpectedSolution() {
+  const mealTarget = householdSize * 9;
   const quantities = {
-    water_2l: Math.ceil(getReserveTarget() / 12),
-    retort_curry: getReserveTarget(),
-    led_light: 1,
+    water_2l: Math.ceil(mealTarget / 12),
+    alpha_rice: 1,
+    canned_food: 1,
+    bread_snack: Math.ceil((mealTarget - 1) / 2),
+    retort_curry: mealTarget - 1,
+    portable_toilet: householdSize * 15,
+    led_light: 2,
     batteries: 1,
-    wet_wipes: 1,
-    ...(householdApartment ? { portable_toilet: 3 } : {}),
+    mobile_battery: householdSize,
+    wet_wipes: householdSize,
     ...(householdHasBaby ? { diapers: 1, baby_milk: 1 } : {}),
     ...(householdHasPet ? { pet_food: 1, pet_sheets: 1 } : {}),
   };
@@ -523,7 +522,7 @@ function renderShop() {
             <h3 class="product-name">${item.name}</h3>
             <p class="product-spec">${item.spec}</p>
             <div class="price-rail" aria-label="${item.name} 税込${item.price}円 ${item.spec}">
-              <div class="price-rail-top"><strong class="price-amount">${formatYen(getDisplayedUnitPrice(item))}</strong><span class="price-tax">税込 / 1点</span></div>
+              <div class="price-rail-top"><strong class="price-amount">${formatYen(item.price)}</strong><span class="price-tax">税込 / 1点</span></div>
               <span class="price-spec">${item.spec}</span>
               <p class="price-stock-note" data-stock-note="${item.id}"></p>
               <div class="product-quantity">
@@ -531,7 +530,6 @@ function renderShop() {
                 <span class="quantity-value" data-product-quantity="${item.id}" aria-live="polite">${getCartQuantity(item.id)}</span>
                 <button class="quantity-button" type="button" data-change-quantity="1" data-product-id="${item.id}" aria-label="${item.name}を1点ふやす" ${canIncreaseQuantity(item) ? "" : "disabled"}>＋</button>
               </div>
-              ${item.litres || item.meals ? `<button class="reserve-quantity-button" type="button" data-add-reserve="${item.id}" ${getReserveQuantityToAdd(item) === 0 ? "disabled" : ""}>不足分をまとめて追加</button>` : ""}
             </div>
           </article>
         `).join("")}
@@ -579,7 +577,7 @@ function renderCartList(target) {
   }
   target.innerHTML = selected.map((item) => `
     <div class="cart-line">
-      <span class="cart-line-name">${item.name}</span>
+      <span class="cart-line-name"><span class="cart-line-icon">${spriteFor(item)}</span>${item.name}</span>
       <strong class="cart-line-price">${formatYen(getCartLineTotal(item))}</strong>
       <div class="cart-line-controls">
         <button type="button" data-change-quantity="-1" data-product-id="${item.id}" aria-label="${item.name}を1点へらす">−</button>
@@ -593,17 +591,7 @@ function renderCartList(target) {
 function canIncreaseQuantity(item) {
   return getCartQuantity(item.id) < getProductQuantityLimit(item)
     && (item.id !== "water_2l" || getCartQuantity(item.id) < water2lRushLimit)
-    && getCartTotal() + getDisplayedUnitPrice(item) <= budget;
-}
-
-function getReserveQuantityToAdd(item) {
-  const reserveTarget = getReserveTarget();
-  const currentSupply = item.litres
-    ? PRODUCT_LIST.filter((product) => product.litres)
-      .reduce((total, product) => total + getCartQuantity(product.id) * product.litres, 0)
-    : PRODUCT_LIST.filter((product) => product.meals)
-      .reduce((total, product) => total + getCartQuantity(product.id) * product.meals, 0);
-  return Math.ceil(Math.max(0, reserveTarget - currentSupply) / (item.litres || item.meals));
+    && getCartTotal() + item.price <= budget;
 }
 
 function updateWallet() {
@@ -623,7 +611,7 @@ function updateWallet() {
       householdHasPet && "ペット +1,500円",
       householdApartment && "集合住宅 +500円",
     ].filter(Boolean);
-    note.textContent = `${householdParts.join("・")} / 基本2,500円 + 人数×1,500円${extras.length ? ` + ${extras.join(" + ")}` : ""}`;
+    note.textContent = `${householdParts.join("・")} / 基本2,500円 + 人数×8,000円${extras.length ? ` + ${extras.join(" + ")}` : ""}`;
   }
 }
 
@@ -647,14 +635,11 @@ function updateCart() {
     const plus = card?.querySelector('[data-change-quantity="1"]');
     if (minus) minus.disabled = quantity === 0;
     if (plus) plus.disabled = !canIncreaseQuantity(item);
-    const reserveButton = card?.querySelector("[data-add-reserve]");
-    if (reserveButton) reserveButton.disabled = getReserveQuantityToAdd(item) === 0;
     const stockNote = card?.querySelector(`[data-stock-note="${item.id}"]`);
     if (stockNote && item.id === "water_2l" && Number.isFinite(water2lRushLimit)) {
       stockNote.textContent = `在庫残り ${Math.max(0, water2lRushLimit - quantity)}ケース`;
     }
   }
-  updateProductPrices();
 }
 
 function showToast(message) {
@@ -671,22 +656,8 @@ function showToast(message) {
   toastTimeout = window.setTimeout(() => toast.remove(), 2200);
 }
 
-function updateProductPrices() {
-  for (const item of PRODUCT_LIST) {
-    const card = document.querySelector(`[data-product-card="${item.id}"]`);
-    const rail = card?.querySelector(".price-rail");
-    if (!rail) continue;
-    const onSale = flashSaleEndsAt > Date.now() && FLASH_SALE_PRODUCT_IDS.has(item.id);
-    rail.classList.toggle("is-sale", onSale);
-    rail.querySelector(".price-amount").textContent = formatYen(getDisplayedUnitPrice(item));
-    rail.querySelector(".price-tax").textContent = onSale ? "タイムセール / 1点" : "税込 / 1点";
-    rail.setAttribute("aria-label", `${item.name} 税込${getDisplayedUnitPrice(item)}円 ${item.spec}${onSale ? " 10秒タイムセール" : ""}`);
-  }
-}
-
-function showBreakingBanner(message, type, duration) {
+function showBreakingBanner(message, duration) {
   window.clearTimeout(breakingBannerTimeout);
-  breakingBanner.classList.toggle("is-sale", type === "sale");
   breakingMessage.textContent = message;
   breakingBanner.hidden = false;
   if (duration) {
@@ -714,22 +685,12 @@ function startShoppingTimer() {
   shoppingTimerInterval = window.setInterval(updateShoppingTimer, 200);
 }
 
-function triggerFlashSale() {
-  flashSaleEndsAt = Date.now() + 10_000;
-  showBreakingBanner("⚡ タイムセール発生！レトルトカレー・携帯トイレが10秒間、半額！", "sale", 10_000);
-  setTanegirlExpression("smile");
-  document.querySelector("#guide-message").textContent = "今だけお買い得みたい！本当に必要なものか、お財布と相談して選ぼう。";
-  updateProductPrices();
-  updateCart();
-  sfx("sale");
-}
-
 function triggerWaterRush() {
   waterRushAnnouncementShown = true;
   const water = PRODUCT_LIST.find((item) => item.id === "water_2l");
   const requiredCases = Math.ceil(getReserveTarget() / water.litres);
   water2lRushLimit = Math.min(getProductQuantityLimit(water), Math.max(getCartQuantity(water.id) + 2, requiredCases));
-  showBreakingBanner("⚠️ 駆け込み需要！飲料水（2L×6本）の在庫が少なくなってきたよ。", "alert", 5000);
+  showBreakingBanner("⚠️ 駆け込み需要！飲料水（2L×6本）の在庫が少なくなってきたよ。", 5000);
   setTanegirlExpression("worried");
   document.querySelector("#guide-message").textContent = "お水が残り少なくなってきたよ。家族に必要な量と、ほかの備えのバランスを考えよう。";
   updateCart();
@@ -743,16 +704,7 @@ function updateShoppingTimer() {
     timer.textContent = formatCountdown(secondsRemaining);
     timer.closest(".shopping-timer")?.classList.toggle("is-urgent", secondsRemaining <= 15);
   });
-  if (!saleAnnouncementShown && secondsRemaining <= 42) {
-    saleAnnouncementShown = true;
-    triggerFlashSale();
-  }
   if (!waterRushAnnouncementShown && secondsRemaining <= 22) triggerWaterRush();
-  if (flashSaleEndsAt && Date.now() >= flashSaleEndsAt) {
-    flashSaleEndsAt = 0;
-    updateProductPrices();
-    updateCart();
-  }
   if (!urgentTimerWarningShown && secondsRemaining <= 15) {
     urgentTimerWarningShown = true;
     setTanegirlExpression("worried");
@@ -762,7 +714,7 @@ function updateShoppingTimer() {
   if (secondsRemaining === 0) {
     window.clearInterval(shoppingTimerInterval);
     shoppingTimerInterval = 0;
-    showBreakingBanner("時間切れ！自動でレジへ進みます。", "alert", 1200);
+    showBreakingBanner("時間切れ！自動でレジへ進みます。", 1200);
     sfx("alarm");
     autoCheckoutTimeout = window.setTimeout(() => beginDisaster(false), 900);
   }
@@ -799,23 +751,14 @@ function changeQuantity(productId, delta, source) {
     sfx("deny");
     return;
   }
-  if (delta > 0 && getCartTotal() + getDisplayedUnitPrice(item) * delta > budget) {
+  if (delta > 0 && getCartTotal() + item.price * delta > budget) {
     showToast("おさいふが足りないよ！ 予算内でえらぼう。");
     setTanegirlExpression("worried");
     sfx("deny");
     return;
   }
   cart[productId] = Math.max(0, quantity + delta);
-  if (delta > 0 && flashSaleEndsAt > Date.now() && FLASH_SALE_PRODUCT_IDS.has(productId)) {
-    discountedQuantities[productId] = (discountedQuantities[productId] || 0) + delta;
-  } else if (delta < 0 && discountedQuantities[productId]) {
-    discountedQuantities[productId] = Math.max(0, discountedQuantities[productId] + delta);
-    if (discountedQuantities[productId] === 0) delete discountedQuantities[productId];
-  }
-  if (cart[productId] === 0) {
-    delete cart[productId];
-    delete discountedQuantities[productId];
-  }
+  if (cart[productId] === 0) delete cart[productId];
   if (delta > 0) {
     animateIntoBasket(productId, source);
     sfx("coin");
@@ -823,8 +766,7 @@ function changeQuantity(productId, delta, source) {
       document.querySelector("#guide-message").textContent = "あっ、それを温めるには熱が必要みたい…。停電のときでも食べられるかな？";
       setTanegirlExpression("shock");
     } else {
-      const saleText = discountedQuantities[productId] ? "タイムセールで半額だよ！ " : "";
-      document.querySelector("#guide-message").textContent = `${saleText}${item.name}を選んだね。${getPersonalizedTip()}`;
+      document.querySelector("#guide-message").textContent = `${item.name}を選んだね。${getPersonalizedTip()}`;
       setTanegirlExpression("smile");
     }
   } else {
@@ -834,27 +776,6 @@ function changeQuantity(productId, delta, source) {
   if (delta > 0 && budget - getCartTotal() < 100 && !TRAP_PRODUCT_IDS.has(productId)) {
     setTanegirlExpression("worried");
   }
-}
-
-function addReserveQuantity(productId, source) {
-  const item = PRODUCT_LIST.find((product) => product.id === productId);
-  if (!item || (!item.litres && !item.meals)) return;
-  const quantity = getReserveQuantityToAdd(item);
-  if (quantity > 0) changeQuantity(productId, quantity, source);
-}
-
-function applyExpectedSolution() {
-  const solution = getExpectedSolution();
-  const total = solution.reduce((sum, entry) => sum + entry.total, 0);
-  if (total > budget) {
-    showToast(`想定解は予算を${formatYen(total - budget)}超えています。`);
-    return;
-  }
-  Object.keys(cart).forEach((id) => delete cart[id]);
-  Object.keys(discountedQuantities).forEach((id) => delete discountedQuantities[id]);
-  solution.forEach(({ item, quantity }) => { cart[item.id] = quantity; });
-  updateCart();
-  showToast("想定解をカゴに入れました。表示された行動を選ぶと100点をねらえます。");
 }
 
 function openCartDrawer() {
@@ -892,7 +813,6 @@ async function sfx(kind) {
       alarm: [880, 660, 880, 660],
       deny: [180, 130],
       fanfare: [523, 659, 784, 1047],
-      sale: [784, 988, 1175, 1568],
       warning: [880, 660, 880],
       coin: [660, 880],
     };
@@ -902,7 +822,7 @@ async function sfx(kind) {
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();
       oscillator.type = "square";
-      const duration = kind === "fanfare" || kind === "sale" ? .12 : .09;
+      const duration = kind === "fanfare" ? .12 : .09;
       oscillator.frequency.setValueAtTime(frequency, start + index * duration);
       gain.gain.setValueAtTime(.035, start + index * duration);
       gain.gain.exponentialRampToValueAtTime(.001, start + index * duration + duration * .85);
@@ -920,14 +840,17 @@ async function sfx(kind) {
 function getInventory() {
   const quantity = (id) => Math.max(0, getCartQuantity(id) - (eventConsumed.products[id] || 0));
   const waterLitres = quantity("water_2l") * 12 + quantity("water_500ml") * 12 + (challengeStarted && wasSkipped ? 3 : 0) - eventConsumed.waterLitres;
-  const readyMeals = quantity("retort_curry") + quantity("canned_food") * 4 + quantity("bread_snack") * 2 + (challengeStarted && wasSkipped ? 2 : 0);
+  const batteryUnitsPerPack = PRODUCT_LIST.find((item) => item.id === "batteries").batteryUnits;
+  const batteryUnits = Math.max(0, getCartQuantity("batteries") * batteryUnitsPerPack - (eventConsumed.products.batteries || 0));
   return {
     waterLitres: Math.max(0, waterLitres),
-    readyMeals: Math.max(0, readyMeals),
+    stapleMeals: quantity("alpha_rice") + quantity("bread_snack") * 2 + (challengeStarted && wasSkipped ? 2 : 0),
+    sideDishMeals: quantity("retort_curry") + quantity("canned_food") + quantity("jelly_fruit"),
     toilet: quantity("portable_toilet"),
     wipes: quantity("wet_wipes"),
-    light: quantity("led_light"),
-    batteries: quantity("batteries"),
+    light: quantity("led_light") + quantity("radio_light"),
+    batteryUnits,
+    mobileBatteries: quantity("mobile_battery"),
     diapers: quantity("diapers"),
     milk: quantity("baby_milk"),
     petFood: quantity("pet_food"),
@@ -938,13 +861,16 @@ function getInventory() {
 function getTotalSupplyInventory() {
   const skippedStock = challengeStarted && wasSkipped;
   const quantity = (id) => getCartQuantity(id);
+  const batteryUnitsPerPack = PRODUCT_LIST.find((item) => item.id === "batteries").batteryUnits;
   return {
     waterLitres: quantity("water_2l") * 12 + quantity("water_500ml") * 12 + (skippedStock ? 3 : 0),
-    readyMeals: quantity("retort_curry") + quantity("canned_food") * 4 + quantity("bread_snack") * 2 + (skippedStock ? 2 : 0),
+    stapleMeals: quantity("alpha_rice") + quantity("bread_snack") * 2 + (skippedStock ? 2 : 0),
+    sideDishMeals: quantity("retort_curry") + quantity("canned_food") + quantity("jelly_fruit"),
     toilet: quantity("portable_toilet"),
     wipes: quantity("wet_wipes"),
-    light: quantity("led_light"),
-    batteries: quantity("batteries"),
+    light: quantity("led_light") + quantity("radio_light"),
+    batteryUnits: quantity("batteries") * batteryUnitsPerPack,
+    mobileBatteries: quantity("mobile_battery"),
     diapers: quantity("diapers"),
     milk: quantity("baby_milk"),
     petFood: quantity("pet_food"),
@@ -957,90 +883,47 @@ let wasSkipped = false;
 function evaluateChallenge() {
   const inventory = getInventory();
   const judgedInventory = getTotalSupplyInventory();
-  const waterRequired = householdSize * 9;
-  const mealsRequired = householdSize * 9;
+  const requiredMeals = householdSize * 9;
+  const checkSupply = (key, title, required, have, unit, priority = false) => {
+    const shortage = Math.max(0, required - have);
+    const shortageText = `${title}：必要${required.toLocaleString("ja-JP")}${unit}、かごに${have.toLocaleString("ja-JP")}${unit}（あと${shortage.toLocaleString("ja-JP")}${unit}）`;
+    return {
+      key,
+      title,
+      required,
+      have,
+      unit,
+      priority,
+      passed: shortage === 0,
+      shortages: shortage ? [shortageText] : [],
+      reason: shortage ? shortageText : `${title}は必要量がそろっています。`,
+    };
+  };
   const checks = [
-    {
-      key: "water",
-      title: "飲料水",
-      passed: judgedInventory.waterLitres >= waterRequired,
-      ratio: waterRequired ? Math.min(1, judgedInventory.waterLitres / waterRequired) : 1,
-      shortages: ["飲料水"],
-      reason: `3日分には ${waterRequired}L 必要なのに、${judgedInventory.waterLitres}L しかなかった。`,
-    },
-    {
-      key: "food",
-      title: "調理不要の食料",
-      passed: judgedInventory.readyMeals >= mealsRequired,
-      ratio: mealsRequired ? Math.min(1, judgedInventory.readyMeals / mealsRequired) : 1,
-      shortages: ["主食（ご飯・パンなど）", "おかず（缶詰・レトルトなど）"],
-      reason: `水やお湯を使わず食べられるものが ${mealsRequired}食 必要なのに、${judgedInventory.readyMeals}食分だった。`,
-    },
-    {
-      key: "toilet",
-      title: "携帯トイレ",
-      passed: !householdApartment || judgedInventory.toilet >= 3,
-      ratio: !householdApartment ? 1 : Math.min(1, judgedInventory.toilet / 3),
-      shortages: householdApartment && judgedInventory.toilet < 3 ? ["携帯トイレ（凝固剤・処理袋）"] : [],
-      reason: `マンションでは携帯トイレが3個必要なのに、${judgedInventory.toilet}個だった。`,
-    },
-    {
-      key: "baby",
-      title: "赤ちゃん用品",
-      passed: !householdHasBaby || (judgedInventory.diapers > 0 && judgedInventory.milk > 0),
-      ratio: !householdHasBaby ? 1 : ((judgedInventory.diapers > 0 ? 5 : 0) + (judgedInventory.milk > 0 ? 5 : 0)) / 10,
-      shortages: householdHasBaby
-        ? [...(judgedInventory.diapers === 0 ? ["紙おむつ"] : []), ...(judgedInventory.milk === 0 ? ["粉ミルク・液体ミルク"] : [])]
-        : [],
-      reason: "赤ちゃんに必要なおむつと液体ミルクのどちらかが足りなかった。",
-    },
-    {
-      key: "pet",
-      title: "ペット用品",
-      passed: !householdHasPet || (judgedInventory.petFood > 0 && judgedInventory.petSheets > 0),
-      ratio: !householdHasPet ? 1 : ((judgedInventory.petFood > 0 ? 5 : 0) + (judgedInventory.petSheets > 0 ? 5 : 0)) / 10,
-      shortages: householdHasPet
-        ? [...(judgedInventory.petFood === 0 ? ["ペットフード"] : []), ...(judgedInventory.petSheets === 0 ? ["ペットシーツ・トイレ用品"] : [])]
-        : [],
-      reason: "ペットフードとトイレ用品のどちらかが足りなかった。",
-    },
-    {
-      key: "light",
-      title: "明かりと乾電池",
-      passed: judgedInventory.light > 0 && judgedInventory.batteries > 0,
-      ratio: ((judgedInventory.light > 0 ? 5 : 0) + (judgedInventory.batteries > 0 ? 5 : 0)) / 10,
-      shortages: [...(judgedInventory.light === 0 ? ["懐中電灯"] : []), ...(judgedInventory.batteries === 0 ? ["予備電池"] : [])],
-      reason: "停電の夜を照らす懐中電灯と、使うための乾電池がそろっていなかった。",
-    },
-    {
-      key: "wipes",
-      title: "ウェットティッシュ・体拭き",
-      passed: judgedInventory.wipes > 0,
-      ratio: judgedInventory.wipes > 0 ? 1 : 0,
-      shortages: judgedInventory.wipes === 0 ? ["ウェットティッシュ"] : [],
-      reason: "水が使えないときに体をふくウェットティッシュがなかった。",
-    },
+    checkSupply("water", "飲料水", householdSize * 9, judgedInventory.waterLitres, "L", true),
+    checkSupply("staple", "主食", requiredMeals, judgedInventory.stapleMeals, "食", true),
+    checkSupply("sideDish", "おかず", requiredMeals, judgedInventory.sideDishMeals, "食", true),
+    checkSupply("toilet", "携帯トイレ", householdSize * 15, judgedInventory.toilet, "回分", true),
+    checkSupply("light", "懐中電灯・ライト付きラジオ", 2, judgedInventory.light, "個"),
+    checkSupply("batteries", "予備電池", 4, judgedInventory.batteryUnits, "本"),
+    checkSupply("mobileBattery", "モバイルバッテリー", householdSize, judgedInventory.mobileBatteries, "台"),
+    checkSupply("wipes", "ウェットティッシュ", householdSize, judgedInventory.wipes, "パック"),
   ];
-  const survivalScore = Math.round(checks.reduce((sum, check) => sum + check.ratio * 10, 0));
-  const waterReserve = waterRequired ? Math.max(0, judgedInventory.waterLitres - waterRequired) / waterRequired : 0;
-  const foodReserve = mealsRequired ? Math.max(0, judgedInventory.readyMeals - mealsRequired) / mealsRequired : 0;
-  const reserveScore = Math.min(10, Math.floor(waterReserve * 100)) + Math.min(10, Math.floor(foodReserve * 100));
-  const remaining = Math.max(0, budget - getCartTotal());
-  const distinctUseful = PRODUCT_LIST.filter((item) => getCartQuantity(item.id) > 0 && !TRAP_PRODUCT_IDS.has(item.id)).length;
-  const shoppingScore = wasSkipped ? 0
-    : (remaining >= Math.ceil(budget * .04) ? 4 : 0)
-      + (PRODUCT_LIST.every((item) => !TRAP_PRODUCT_IDS.has(item.id) || getCartQuantity(item.id) === 0) ? 3 : 0)
-      + (distinctUseful >= 4 ? 3 : 0);
-  const score = Math.max(0, Math.min(100, survivalScore + reserveScore + shoppingScore - eventPenalty));
+  const completedCount = checks.filter((check) => check.passed).length;
+  const score = Math.round(completedCount / checks.length * 100);
   const failures = checks.filter((check) => !check.passed);
   const shortageSupplyNames = [...new Set(failures.flatMap((check) => check.shortages))];
+  const priorityShortageSupplyNames = [...new Set(failures
+    .filter((check) => check.priority)
+    .flatMap((check) => check.shortages))];
   return {
     inventory,
     checks,
     failures,
     score,
-    breakdown: { survival: survivalScore, reserve: reserveScore, shopping: shoppingScore, eventPenalty },
+    breakdown: { completedCount, totalItems: checks.length },
     shortageSupplyNames,
+    priorityShortageSupplyNames,
     firstFailure: failures[0] || null,
   };
 }
@@ -1055,7 +938,8 @@ function getSurvivalEvents() {
     title: "停電！夜の明かりをどうする？",
     description: "暗い店内を抜けて、安全な場所へ移動しよう。選んだ備えは在庫から消費されるよ。",
     options: [
-      { label: "懐中電灯と乾電池を使う", detail: "乾電池を1パック消費", requires: ["led_light", "batteries"], consumption: { productId: "batteries", quantity: 1 } },
+      { label: "懐中電灯と乾電池を使う", detail: "乾電池を1本消費", requires: ["led_light", "batteries"], consumption: { productId: "batteries", quantity: 1 } },
+      { label: "LEDライト付きラジオを使う", detail: "明かりとラジオで情報を確認する", requires: ["radio_light"] },
       { label: "モバイルバッテリーでスマホを照らす", detail: "モバイルバッテリーを1台消費", requires: ["mobile_battery"], consumption: { productId: "mobile_battery", quantity: 1 } },
     ],
   }];
@@ -1222,7 +1106,6 @@ async function beginDisaster(skipped) {
   setStorySceneMode("quake");
   if (skipped) {
     Object.keys(cart).forEach((productId) => delete cart[productId]);
-    Object.keys(discountedQuantities).forEach((productId) => delete discountedQuantities[productId]);
     updateCart();
   }
   eventConsumed.waterLitres = 0;
@@ -1252,18 +1135,33 @@ async function beginDisaster(skipped) {
   await wait(1250);
   document.body.classList.remove("is-shaking");
   document.querySelector(".event-siren").hidden = true;
-  if ([...TRAP_PRODUCT_IDS].some((id) => getCartQuantity(id) > 0)) {
+  const purchasedWater = getCartQuantity("water_2l") + getCartQuantity("water_500ml") > 0;
+  const trapItems = PRODUCT_LIST.filter((item) => TRAP_PRODUCT_IDS.has(item.id) && getCartQuantity(item.id) > 0);
+  const damagingTrapItems = trapItems.filter((item) => item.id !== "cup_noodles" || !purchasedWater);
+  if (trapItems.length) {
+    const warning = document.querySelector("#trap-warning");
+    const note = trapItems.map((item) => {
+      if (item.id === "cup_noodles" && purchasedWater) {
+        return item.trapNote.replace("基本はお湯が必要！", "水で戻す方法もあるが、飲み水が減るため注意。");
+      }
+      return item.trapNote;
+    }).filter(Boolean).join("。");
+    warning.querySelector("strong").textContent = damagingTrapItems.length ? "食べ方に注意！" : "水で戻す方法もあるよ";
+    warning.querySelector("p").textContent = note;
+    warning.querySelector("b").textContent = damagingTrapItems.length ? "安心HP −25" : "飲み水の残量にも気をつけよう";
     document.querySelector("#trap-warning").hidden = false;
-    familyHp = Math.max(0, familyHp - 25);
-    updateFamilyHp();
-    document.querySelector("#guide-message").textContent = "お湯が使えず、食べられないものがあったね…。";
-    sfx("deny");
-    await wait(2400);
+    if (damagingTrapItems.length) {
+      familyHp = Math.max(0, familyHp - 25);
+      updateFamilyHp();
+      document.querySelector("#guide-message").textContent = "お湯が使えず、食べにくいものがあったね…。";
+      sfx("deny");
+    }
+    await wait(damagingTrapItems.length ? 2400 : 4000);
     document.querySelector("#trap-warning").hidden = true;
   }
   document.querySelector("#event-kicker").textContent = "3 DAYS SURVIVAL";
   document.querySelector("#event-title").textContent = "3日間を生きのびよう";
-  document.querySelector("#event-copy").textContent = "毎日ひとつ、使う備えを選んでね。判定は買った量、残った備えは使ったあとの量で表示するよ。";
+  document.querySelector("#event-copy").textContent = "毎日ひとつ、使う備えを選んでね。点数は購入対象8項目の必要量がそろった数で決まるよ。";
   renderSurvivalEvent();
 }
 
@@ -1292,28 +1190,35 @@ function showChallengeOutcome({ healthDepleted = false } = {}) {
       : "チャレンジクリア！";
   document.querySelector("#event-copy").textContent = result.firstFailure
     ? result.firstFailure.reason
-    : "家族に必要な備えがそろって、3日間を乗り越えた！";
+    : "購入対象8項目の必要量がそろって、3日間を乗り越えた！";
   const logList = document.querySelector("#survival-logs");
   logList.innerHTML = "";
   const lines = [
-    ["生存必須", `${result.breakdown.survival} / 70 点`],
-    ["予備・快適ボーナス", `${result.breakdown.reserve} / 20 点`],
-    ["買い物上手ボーナス", `${result.breakdown.shopping} / 10 点`],
-    ...(result.breakdown.eventPenalty ? [["備え不足による減点", `−${result.breakdown.eventPenalty} 点`]] : []),
-    ["合計スコア", `${result.score} / 100 点`],
+    ["必要量がそろった項目", `${result.breakdown.completedCount} / ${result.breakdown.totalItems} 項目`],
+    ["達成率", `${result.score}%`],
   ];
   lines.forEach(([label, value]) => {
     const entry = document.createElement("li");
     entry.innerHTML = `<strong>${label}</strong>${value}`;
     logList.append(entry);
   });
-  if (result.firstFailure) {
+  if (result.priorityShortageSupplyNames.length) {
+    const warning = document.createElement("li");
+    warning.className = "is-priority-warning";
+    warning.textContent = `⚠ 優先項目が不足：${result.priorityShortageSupplyNames.join("、")}`;
+    logList.append(warning);
+  }
+  if (result.shortageSupplyNames.length) {
     const details = document.createElement("li");
-    details.textContent = result.shortageSupplyNames.length
-      ? `ほかに不足：${result.shortageSupplyNames.join("、")}`
-      : `家族の安心HP：${familyHp} / ${MAX_FAMILY_HP}`;
+    details.textContent = `不足項目：${result.shortageSupplyNames.join("、")}`;
+    logList.append(details);
+  } else if (healthDepleted) {
+    const details = document.createElement("li");
+    details.textContent = `家族の安心HP：${familyHp} / ${MAX_FAMILY_HP}`;
     logList.append(details);
   }
+  renderExpectedSolution();
+  document.querySelector("#expected-solution").hidden = false;
   setTanegirlExpression(result.firstFailure ? "shock" : "smile");
   renderHomeQuests();
   const actions = document.querySelector("#event-actions");
@@ -1344,6 +1249,7 @@ function renderHomeQuests() {
 }
 
 function saveGameResultAndContinue(result) {
+  const purchasedWater = getCartQuantity("water_2l") + getCartQuantity("water_500ml") > 0;
   const purchasedItems = PRODUCT_LIST
     .filter((item) => getCartQuantity(item.id) > 0)
     .map((item) => ({
@@ -1351,6 +1257,9 @@ function saveGameResultAndContinue(result) {
       name: item.name,
       quantity: getCartQuantity(item.id),
       spec: item.spec,
+      trapNote: item.id === "cup_noodles" && purchasedWater
+        ? "水で戻す方法もある（15〜20分、太麺は30分以上）。ただし油が固まりやすく、飲み水が減るため注意"
+        : item.trapNote || "",
     }));
   const purchasedIds = purchasedItems.flatMap((item) => Array.from({ length: item.quantity }, () => item.id));
   const gameResult = {
@@ -1364,6 +1273,7 @@ function saveGameResultAndContinue(result) {
     finalInventory: { ...result.inventory },
     breakdown: { ...result.breakdown },
     shortageSupplyNames: result.shortageSupplyNames,
+    priorityShortageSupplyNames: result.priorityShortageSupplyNames,
     playedAt: new Date().toISOString(),
   };
   const latestProgress = loadSavedProgress();
@@ -1389,7 +1299,6 @@ function initializeGame() {
   document.querySelector("#family-budget-note").textContent = "";
   renderShop();
   updateCart();
-  renderExpectedSolution();
   storyCopy.textContent = getPersonalizedStory();
 
   document.querySelector("#story-start-button").addEventListener("click", () => {
@@ -1404,13 +1313,7 @@ function initializeGame() {
     setSoundToggle();
     if (soundEnabled) sfx("coin");
   });
-  document.querySelector("#apply-expected-solution").addEventListener("click", applyExpectedSolution);
   shopGrid.addEventListener("click", (event) => {
-    const reserveButton = event.target.closest("[data-add-reserve]");
-    if (reserveButton) {
-      addReserveQuantity(reserveButton.dataset.addReserve, reserveButton);
-      return;
-    }
     const button = event.target.closest("[data-change-quantity]");
     if (button) changeQuantity(button.dataset.productId, Number(button.dataset.changeQuantity), button);
   });

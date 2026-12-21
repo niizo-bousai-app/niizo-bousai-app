@@ -55,6 +55,10 @@
 .game-journey-list, .game-score-list { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; list-style: none; }
 .game-journey-list li, .game-score-list li { min-width: 0; padding: 7px 8px; border-radius: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; color: #52645a; background: #f3f7f3; font-size: 12px; line-height: 1.55; }
 .game-journey-list li span small { margin-top: 2px; display: block; color: #718075; font-size: 10px; line-height: 1.4; }
+.game-journey-list li .game-purchase-copy { min-width: 0; display: flex; align-items: flex-start; gap: 7px; }
+.game-product-icon { flex: 0 0 25px; font-size: 20px; line-height: 1.3; text-align: center; }
+.game-journey-list li span small.game-product-note { color: #87532b; }
+.game-food-advice { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid #78a85d; color: #52645a; background: #f3f7f3; font-size: 11px; line-height: 1.65; }
 .game-journey-list li strong, .game-score-list li strong { flex: 0 0 auto; color: #244e31; font-weight: 700; text-align: right; }
 .game-spent { margin: 9px 0 0; color: #627268; font-size: 12px; }
 .game-spent strong { color: #244e31; }
@@ -66,6 +70,7 @@
 .game-event-copy small { color: #426d4d; font-size: 11px; }
 .game-shortage-list { margin: 9px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
 .game-shortage-list li { padding: 5px 8px; border: 1px solid #f0c7c1; border-radius: 99px; color: #8d342b; background: #fff3f0; font-size: 11px; }
+.game-shortage-list li.is-priority-shortage { border-color: #df8377; color: #76241d; background: #ffe3de; font-weight: 700; }
 .game-journey-empty { margin: 0; color: #66776b; font-size: 12px; line-height: 1.7; }
 @media (max-width: 600px) {
   .game-journey-card { padding: 14px; border-radius: 16px; }

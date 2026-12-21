@@ -247,20 +247,55 @@ function renderGameResultBadge() {
 const GAME_PRODUCT_LABELS = {
   water_2l: "水 2L×6本",
   water_500ml: "水 500mL×24本",
+  alpha_rice: "アルファ化米",
   pack_rice: "パックご飯",
-  retort_curry: "レトルトカレー",
-  canned_food: "缶詰 4缶セット",
+  retort_curry: "レトルトカレー・おかず",
+  canned_food: "魚・ツナの缶詰",
   cup_noodles: "カップ麺",
-  bread_snack: "パン・お菓子",
+  bread_snack: "ビスケット・パン系お菓子",
+  jelly_fruit: "ゼリー飲料・フルーツ缶",
   portable_toilet: "携帯トイレ",
-  wet_wipes: "ウェットティッシュ",
+  wet_wipes: "除菌ウェットティッシュ",
+  blanket: "アルミブランケット",
+  heat_pack: "使い捨てカイロ",
   led_light: "LED懐中電灯",
+  radio_light: "LEDライト付きラジオ",
   batteries: "乾電池",
   mobile_battery: "モバイルバッテリー",
   diapers: "紙おむつ",
   baby_milk: "液体ミルク",
   pet_food: "ペットフード",
   pet_sheets: "ペットシーツ",
+};
+
+const GAME_PRODUCT_ICONS = {
+  water_2l: "💧",
+  water_500ml: "💧",
+  alpha_rice: "🍚",
+  retort_curry: "🍛",
+  canned_food: "🥫",
+  cup_noodles: "🍜",
+  bread_snack: "🍪",
+  jelly_fruit: "🍑",
+  pack_rice: "🍚",
+  portable_toilet: "🚽",
+  wet_wipes: "🧻",
+  blanket: "🛏️",
+  heat_pack: "♨️",
+  led_light: "🔦",
+  radio_light: "📻",
+  batteries: "🔋",
+  mobile_battery: "📱",
+  diapers: "👶",
+  baby_milk: "🍼",
+  pet_food: "🐾",
+  pet_sheets: "🐾",
+};
+
+const GAME_PRODUCT_NOTES = {
+  alpha_rice: "お湯なら約15分、水なら約60分で食べられる",
+  pack_rice: "温めるには水・熱源が必要。そのままでは固くて食べにくい",
+  cup_noodles: "基本はお湯が必要。水なら15〜20分、太麺は30分以上で戻せるが、油が固まりやすく飲み水も減るため注意",
 };
 
 function escapeGameJourneyText(value) {
@@ -290,9 +325,13 @@ function renderGameJourney() {
         const name = GAME_PRODUCT_LABELS[item.id] || item.name || "購入品";
         const quantity = Math.min(999, Math.floor(item.quantity));
         const specification = typeof item.spec === "string" ? item.spec : "";
-        return `<li><span>${escapeGameJourneyText(name)}${specification ? `<small>${escapeGameJourneyText(specification)}</small>` : ""}</span><strong>${quantity}点</strong></li>`;
+      const note = typeof item.trapNote === "string" && item.trapNote
+        ? item.trapNote
+        : GAME_PRODUCT_NOTES[item.id] || "";
+      return `<li><span class="game-purchase-copy"><span class="game-product-icon" aria-hidden="true">${GAME_PRODUCT_ICONS[item.id] || "🧺"}</span><span>${escapeGameJourneyText(name)}${specification ? `<small>${escapeGameJourneyText(specification)}</small>` : ""}${note ? `<small class="game-product-note">${escapeGameJourneyText(note)}</small>` : ""}</span></span><strong>${quantity}点</strong></li>`;
       }).join("")}</ul>`
     : `<p class="game-journey-empty">${gameResult.skipped ? "買い出しをスキップし、自宅の最低限ストックで挑戦しました。" : "購入品はありませんでした。"}</p>`;
+  const foodAdviceMarkup = '<p class="game-food-advice">お菓子だけに偏らず、アルファ化米・缶詰・レトルトなど、主食とおかずを組み合わせて備えよう。アルファ化米は水で約60分、お湯なら約15分が目安です。</p>';
   const eventHistory = Array.isArray(gameResult.eventHistory)
     ? gameResult.eventHistory.filter((entry) => entry && typeof entry === "object")
     : null;
@@ -300,7 +339,7 @@ function renderGameJourney() {
     ? eventHistory.length
       ? `<ol class="game-event-list">${eventHistory.map((entry) => {
           const used = typeof entry.consumedProductId === "string" && GAME_PRODUCT_LABELS[entry.consumedProductId]
-            ? `${GAME_PRODUCT_LABELS[entry.consumedProductId]} ${Math.max(0, Math.floor(Number(entry.consumedQuantity) || 0))}点`
+            ? `${GAME_PRODUCT_LABELS[entry.consumedProductId]} ${Math.max(0, Math.floor(Number(entry.consumedQuantity) || 0))}${entry.consumedProductId === "batteries" ? "本" : "点"}`
             : Number.isFinite(entry.consumedWaterLitres) && entry.consumedWaterLitres > 0
               ? `飲料水 ${Math.floor(entry.consumedWaterLitres)}L`
               : entry.scorePenalty
@@ -319,11 +358,16 @@ function renderGameJourney() {
   const inventoryRows = inventory
     ? [
         ["waterLitres", "飲料水", "L", "always"],
-        ["readyMeals", "調理不要の食料", "食分", "always"],
-        ["toilet", "携帯トイレ", "個", "apartment"],
+        ...(Number.isFinite(inventory.stapleMeals)
+          ? [["stapleMeals", "主食", "食", "always"], ["sideDishMeals", "おかず", "食", "always"]]
+          : [["readyMeals", "調理不要の食料", "食分", "always"]]),
+        ["toilet", "携帯トイレ", "回分", "always"],
         ["wipes", "ウェットティッシュ", "パック", "always"],
-        ["light", "懐中電灯", "本", "always"],
-        ["batteries", "乾電池", "パック", "always"],
+        ["light", "懐中電灯・ライト付きラジオ", "個", "always"],
+        ...(Number.isFinite(inventory.batteryUnits)
+          ? [["batteryUnits", "予備電池", "本", "always"]]
+          : [["batteries", "乾電池", "パック", "always"]]),
+        ["mobileBatteries", "モバイルバッテリー", "台", "always"],
         ["diapers", "紙おむつ", "パック", "baby"],
         ["milk", "液体ミルク", "本", "baby"],
         ["petFood", "ペットフード", "パック", "pet"],
@@ -338,24 +382,33 @@ function renderGameJourney() {
       .join("")
     : "";
   const breakdown = gameResult.breakdown && typeof gameResult.breakdown === "object" ? gameResult.breakdown : null;
-  const scoreRows = breakdown
-    ? [
-        ["生存に必要な備え", breakdown.survival, "70点"],
-        ["予備・快適ボーナス", breakdown.reserve, "20点"],
-        ["買い物上手ボーナス", breakdown.shopping, "10点"],
-        ...(Number.isFinite(breakdown.eventPenalty) && breakdown.eventPenalty > 0
-          ? [["イベントでの減点", `−${Math.floor(breakdown.eventPenalty)}点`, ""]]
-          : []),
-      ].filter(([, value]) => Number.isFinite(value) || typeof value === "string")
-      .map(([label, value, max]) => `<li><span>${label}</span><strong>${Number.isFinite(value) ? `${Math.floor(value)} / ${max}` : value}</strong></li>`)
-      .join("")
+  const scoreRowsData = breakdown
+    ? Number.isFinite(breakdown.completedCount)
+      ? [
+          ["必要量がそろった項目", `${Math.floor(breakdown.completedCount)} / ${Math.floor(breakdown.totalItems)} 項目`, ""],
+          ["達成率", `${Math.round(gameResult.score)}%`, ""],
+        ]
+      : [
+          ["生存に必要な備え", breakdown.survival, "70点"],
+          ["予備・快適ボーナス", breakdown.reserve, "20点"],
+          ["買い物上手ボーナス", breakdown.shopping, "10点"],
+          ...(Number.isFinite(breakdown.eventPenalty) && breakdown.eventPenalty > 0
+            ? [["イベントでの減点", `−${Math.floor(breakdown.eventPenalty)}点`, ""]]
+            : []),
+        ].filter(([, value]) => Number.isFinite(value) || typeof value === "string")
+    : null;
+  const scoreRows = scoreRowsData
+    ? scoreRowsData.map(([label, value, max]) => `<li><span>${label}</span><strong>${Number.isFinite(value) ? `${Math.floor(value)} / ${max}` : value}</strong></li>`).join("")
     : '<li class="game-journey-empty">このプレイの採点内訳は保存されていません。</li>';
   const scoreRowsMarkup = scoreRows || '<li class="game-journey-empty">このプレイの採点内訳は保存されていません。</li>';
   const shortages = Array.isArray(gameResult.shortageSupplyNames)
     ? gameResult.shortageSupplyNames.filter((name) => typeof name === "string")
     : [];
+  const priorityShortages = new Set(Array.isArray(gameResult.priorityShortageSupplyNames)
+    ? gameResult.priorityShortageSupplyNames.filter((name) => typeof name === "string")
+    : []);
   const shortagesMarkup = shortages.length
-    ? `<ul class="game-shortage-list">${shortages.map((name) => `<li>${escapeGameJourneyText(name)}</li>`).join("")}</ul>`
+    ? `<ul class="game-shortage-list">${shortages.map((name) => `<li${priorityShortages.has(name) ? ' class="is-priority-shortage"' : ""}>${priorityShortages.has(name) ? "⚠ 優先項目： " : ""}${escapeGameJourneyText(name)}</li>`).join("")}</ul>`
     : '<p class="game-journey-empty">ゲーム判定での不足はありませんでした。</p>';
   const status = gameResult.isClear === true
     ? "3日間をクリア"
@@ -377,7 +430,7 @@ function renderGameJourney() {
     <p class="game-journey-note">ここに表示するのはゲーム内の記録です。下の「家にある量」やチェック欄には反映していません。</p>
     <div class="game-journey-grid">
       <section class="game-journey-section" aria-labelledby="game-purchases-title">
-        <h3 id="game-purchases-title">買ったもの</h3>${purchasesMarkup}${spentMarkup}
+        <h3 id="game-purchases-title">買ったもの</h3>${purchasesMarkup}${foodAdviceMarkup}${spentMarkup}
       </section>
       <section class="game-journey-section" aria-labelledby="game-events-title">
         <h3 id="game-events-title">災害時に選んだ行動</h3>${eventsMarkup}
@@ -398,12 +451,14 @@ function renderGameJourney() {
 const GAME_SUPPLY_MAP = {
   water_2l: ["飲料水"],
   water_500ml: ["飲料水"],
+  alpha_rice: ["主食（ご飯・パンなど）"],
   retort_curry: ["おかず（缶詰・レトルトなど）"],
   canned_food: ["おかず（缶詰・レトルトなど）"],
   bread_snack: ["主食（ご飯・パンなど）"],
   portable_toilet: ["携帯トイレ（凝固剤・処理袋）"],
   wet_wipes: ["ウェットティッシュ"],
   led_light: ["懐中電灯"],
+  radio_light: ["懐中電灯"],
   batteries: ["予備電池"],
   mobile_battery: ["モバイルバッテリー"],
   diapers: ["紙おむつ", "おしりふき"],

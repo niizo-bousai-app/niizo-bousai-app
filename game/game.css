@@ -34,7 +34,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 .shopping-timer.is-urgent { border-color: #ff796d; color: #ffe1dc; background: #5b2228; animation: timer-flash .5s steps(2, end) infinite; }
 .shopping-timer.is-urgent strong { color: #fff0e8; }
 .breaking-banner { position: fixed; top: 0; left: 50%; z-index: 90; width: min(900px, calc(100% - 24px)); min-height: 58px; padding: 8px 14px; transform: translateX(-50%); border: 2px solid #ffe695; display: flex; align-items: center; justify-content: center; gap: 12px; color: #fff7da; background: linear-gradient(100deg, #a52b31, #61212c); box-shadow: 0 5px 0 #39151d, 0 10px 24px rgb(0 0 0 / 40%); text-align: center; animation: banner-arrive .25s steps(4, end); }
-.breaking-banner.is-sale { border-color: #fff0a1; color: #35280e; background: linear-gradient(100deg, #ffe891, #ffbb55); }
 .breaking-label { padding: 4px 7px; border: 1px solid currentColor; font-size: 12px; white-space: nowrap; }
 .breaking-banner strong { font-size: 16px; line-height: 1.5; }
 .game-step-tag { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); font-size: 10px; white-space: nowrap; }
@@ -98,7 +97,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 .expected-solution-note, .expected-solution-events { margin: 8px 0; color: #d7e3df; font-size: 12px; line-height: 1.7; }
 .expected-solution-items { margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; list-style: none; color: #f3edda; font-size: 12px; }
 .expected-solution-items li::before { content: "▶ "; color: #b7dc83; }
-.expected-solution .pixel-button { width: 100%; margin-top: 4px; }
 .section-title-row { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .pixel-kicker { margin: 0 0 5px; color: #a9d887; font-size: 13px; letter-spacing: .08em; }
 .section-title-row h1 { margin: 0; font-size: clamp(23px, 2.2vw, 30px); letter-spacing: .04em; }
@@ -115,8 +113,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 .product-name { min-height: 48px; margin: 4px 0 8px; color: #f8f2de; font-size: 15px; line-height: 1.55; }
 .product-spec { min-height: 30px; margin: -5px 0 7px; color: #b6c4d2; font-size: 13px; line-height: 1.5; }
 .price-rail { min-height: 48px; margin: 0 -10px; padding: 5px 7px; border-top: 3px solid #ffea9b; color: #302517; background: linear-gradient(180deg, #ffe990, #efc955); }
-.price-rail.is-sale { border-top-color: #fff; background: linear-gradient(180deg, #fff5b7, #ffbd52); box-shadow: inset 0 0 0 2px #e75a37; }
-.price-rail.is-sale .price-amount::before { content: "半額 "; color: #bb2727; font-size: 11px; }
 .price-stock-note { min-height: 0; margin: 0; color: #a32727; font-size: 11px; font-weight: 700; }
 .price-stock-note:empty { display: none; }
 .price-rail-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
@@ -130,9 +126,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 .price-rail .quantity-button:active { box-shadow: 0 0 0 #b18f37; }
 .price-rail .quantity-button:disabled { opacity: .42; }
 .price-rail .quantity-value { color: #302517; font-weight: 700; }
-.reserve-quantity-button { width: 100%; min-height: 28px; border: 1px solid #9c8134; color: #332919; background: #fff8da; cursor: pointer; font-size: 11px; }
-.reserve-quantity-button:hover { background: #fff; }
-.reserve-quantity-button:disabled { opacity: .48; cursor: not-allowed; }
 .quantity-button { width: 28px; height: 26px; border: 1px solid #70829a; color: var(--text); background: #31415a; cursor: pointer; font-size: 15px; line-height: 1; }
 .quantity-button:hover { color: #17243a; background: #bde79b; }
 .quantity-button:disabled { opacity: .4; cursor: not-allowed; }
@@ -151,7 +144,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 .cart-list { max-height: 330px; margin-top: 12px; overflow-y: auto; }
 .empty-cart { margin: 18px 0; color: #a9b5c3; text-align: center; font-size: 9px; }
 .cart-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 0; border-top: 1px dashed #53627a; font-size: 8px; }
-.cart-line-name { min-width: 0; line-height: 1.5; }
+.cart-line-name { min-width: 0; display: flex; align-items: center; gap: 6px; line-height: 1.5; }
+.cart-line-icon { width: 25px; height: 25px; flex: 0 0 25px; display: grid; place-items: center; }
+.cart-line-icon svg { width: 24px; height: 24px; image-rendering: pixelated; }
 .cart-line-price { color: #ffe081; white-space: nowrap; }
 .cart-line-controls { grid-column: 1 / -1; display: flex; align-items: center; justify-content: end; gap: 6px; }
 .cart-line-controls button { width: 23px; height: 21px; border: 1px solid #667890; color: white; background: #30415a; cursor: pointer; }
@@ -196,6 +191,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 .survival-logs { margin: 14px 0 0; padding: 0; display: grid; gap: 8px; list-style: none; text-align: left; }
 .survival-logs li { padding: 9px 10px; border-left: 3px solid #9ed282; color: #dce8df; background: #172538; font-size: 9px; line-height: 1.8; animation: log-appear .3s steps(4, end) both; }
 .survival-logs li strong { margin-right: 7px; color: #f4d36c; }
+.survival-logs li.is-priority-warning { border-left-color: #ff796d; color: #ffe1dc; background: #4a222b; font-weight: 700; }
 .event-actions { margin-top: 16px; }
 .event-actions .pixel-button { width: 100%; }
 .game-body.is-shaking .market-scene { animation: screen-shake .16s linear 7; }
