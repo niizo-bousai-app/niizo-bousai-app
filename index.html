@@ -6,9 +6,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5faf8">
-    <meta name="description" content="家族の人数や暮らしに合わせて、家庭の備蓄品と必要な量を確認できます。">
-    <title>家庭の備蓄チェック | にいぞ防災</title>
-    <link rel="icon" type="image/png" href="common/sonae-no-tane-logo.png">
+    <meta name="description" content="そなえのたね（にいぞ備蓄・にいぞ防災）は、新曽中学校の生徒が制作した防災学習アプリです。質問に答えるだけで家庭に合った防災備蓄品と必要量が分かり、買い出しシミュレーションまで体験できます。">
+    <title>そなえのたね｜にいぞ備蓄・家庭の防災チェック</title>
+    <link rel="icon" type="image/png" href="common/sonae-no-tane-logo-ver2.png">
+    <link rel="apple-touch-icon" href="common/sonae-no-tane-logo-ver2.png">
+    <meta property="og:title" content="そなえのたね｜にいぞ備蓄・家庭の防災チェック">
+    <meta property="og:description" content="そなえのたね（にいぞ備蓄・にいぞ防災）は、新曽中学校の生徒が制作した防災学習アプリです。質問に答えるだけで家庭に合った防災備蓄品と必要量が分かり、買い出しシミュレーションまで体験できます。">
+    <meta property="og:site_name" content="そなえのたね｜にいぞ備蓄">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://niizo-bousai-app.github.io/niizo-bousai-app/">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -25,9 +31,8 @@
     gtag('js', new Date());
   </script>
     <header class="topbar">
-      <a class="brand" href="index.html" aria-label="にいぞ防災 ホーム">
-        <span class="brand-mark material-symbols-outlined" aria-hidden="true">shield_with_heart</span>
-        <span>にいぞ防災</span>
+      <a class="brand" href="index.html" aria-label="そなえのたね ホーム">
+        <img class="brand-logo" src="common/sonae_no_tane.png" alt="そなえのたね">
       </a>
       <details class="site-menu">
         <summary><span class="material-symbols-outlined" aria-hidden="true">menu</span><span>メニュー</span></summary>
@@ -43,7 +48,7 @@
       <section id="welcome-screen" class="screen welcome-screen" aria-labelledby="welcome-title">
         <div class="welcome-copy">
           <div class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">home</span>家庭の備蓄チェック</div>
-          <h1 id="welcome-title">わが家に合う備えを、<br>一緒に見つけましょう。</h1>
+          <h1 id="welcome-title">そなえのたねで、<br>わが家に合う備えを。</h1>
           <p class="welcome-description">5つの質問に答えると、備蓄プランか買い物ゲームを選べます。</p>
           <button id="start-button" class="button button-primary button-large" type="button">
             5つの質問から始める
@@ -59,16 +64,15 @@
           </section>
           <div class="privacy-note"><span class="material-symbols-outlined" aria-hidden="true">lock</span>進捗はこのブラウザーに保存されます</div>
         </div>
-        <div class="welcome-art" aria-label="にいぞ防災の2つのロゴ">
+        <div class="welcome-art" aria-label="そなえのたねのロゴ">
           <div class="welcome-logos">
-            <img class="welcome-logo welcome-logo-seed" src="common/sonae-no-tane-logo.png" alt="そなえのたね">
-            <img class="welcome-logo welcome-logo-basket" src="common/sonae-no-kago-logo.png" alt="そなえのかご">
+            <img class="welcome-logo" src="common/sonae-no-tane-logo-ver2.png" alt="そなえのたね">
           </div>
         </div>
       </section>
     </main>
     <footer class="site-footer">
-      <span>備蓄品の目安は、ご家庭の状況に合わせて調整してください。</span>
+      <span>そなえのたね｜備蓄品の目安は、ご家庭の状況に合わせて調整してください。</span>
       <span id="storage-status" role="status" aria-live="polite"></span>
     </footer>
   </body>

@@ -237,8 +237,8 @@ function renderGameResultBadge() {
       : gameResult.score < 100
         ? { icon: "🌱", name: "元気な双葉" }
         : { icon: "🌻", name: "花咲く双葉" };
-  return `<div class="game-result-badge" aria-label="そなえのかご ${gameResult.score}点、${rank.name}ランク">
-    <span class="game-result-label">そなえのかご</span>
+  return `<div class="game-result-badge" aria-label="そなえのたね ${gameResult.score}点、${rank.name}ランク">
+    <span class="game-result-label">そなえのたね</span>
     <strong>${rank.icon} ${rank.name}</strong>
     <span class="game-result-score">${Math.round(gameResult.score)}<small> / 100 点</small></span>
   </div>`;
@@ -368,7 +368,7 @@ function renderGameJourney() {
 
   return `<section class="game-journey-card" aria-labelledby="game-journey-title">
     <div class="game-journey-heading">
-      <div><p class="game-journey-kicker">そなえのかご · プレイ記録</p><h2 id="game-journey-title">買い物から災害後まで</h2></div>
+      <div><p class="game-journey-kicker">そなえのたね · プレイ記録</p><h2 id="game-journey-title">買い物から災害後まで</h2></div>
       <div class="game-journey-total"><span>${status}</span><strong>${Math.round(gameResult.score)}<small> / 100点</small></strong></div>
     </div>
     <ol class="game-journey-steps" aria-label="ゲームの流れ">
@@ -682,7 +682,7 @@ async function createResultImage() {
   context.textBaseline = "top";
   context.fillStyle = "#b8eee0";
   context.font = '700 22px "Noto Sans JP", sans-serif';
-  context.fillText("にいぞ防災  |  家庭の備蓄チェック", padding, 54);
+  context.fillText("そなえのたね  |  にいぞ備蓄・家庭の備蓄チェック", padding, 54);
   context.fillStyle = "#ffffff";
   context.font = '800 48px "Noto Sans JP", sans-serif';
   context.fillText("家庭の備蓄チェック", padding, 112);
