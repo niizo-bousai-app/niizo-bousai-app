@@ -23,7 +23,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff0a1; outline-offs
 [hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .game-topbar { position: relative; z-index: 20; width: min(1540px, calc(100% - 34px)); min-height: 78px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid rgb(193 211 231 / 13%); }
-.game-brand { padding: 4px 8px; display: flex; align-items: center; gap: 12px; color: var(--text); background: #f5faf8; text-decoration: none; }
+.game-brand { padding: 4px 8px; display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
 .game-brand img { width: auto; height: 54px; }
 .game-top-actions { display: flex; align-items: center; gap: 12px; }
 .shopping-timer { min-width: 90px; padding: 5px 9px; border: 1px solid #71829a; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #e8eddc; background: #1b293c; font-size: 11px; }
