@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://niizo-bousai-app.github.io/niizo-bousai-app/sitemap.xml
